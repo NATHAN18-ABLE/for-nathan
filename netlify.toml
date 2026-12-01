@@ -1,0 +1,13 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# 확인필 시연 페이지. site/index.html은 trust-ad/build.py가 만든 완성본(사진 포함)이라 빌드 없이 그대로 올린다.
+# 페이지를 고친 뒤에는 `python3 trust-ad/build.py`를 실행하고 site/index.html까지 커밋한다.
+[build]
+  publish = "site"
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+  X-Content-Type-Options = "nosniff"
+  Referrer-Policy = "strict-origin-when-cross-origin"
