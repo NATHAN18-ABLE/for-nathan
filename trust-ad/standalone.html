@@ -12,7 +12,6 @@
 <meta name="description" content="AI 광고를 기업이 먼저 검증하고 소비자가 한 번의 탭으로 근거를 확인하는 13단계 흐름 시연 화면">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
 /* Layout: 왼쪽 단계 바 + 가운데 설명 + 오른쪽 실제 화면(휴대폰 또는 콘솔). 1920x1080 캡처 한 장 = 슬라이드 한 장.
    표준 핀테크 앱 문법. 밝은 단일 테마(발표장 투사·캡처용)로 고정. */
@@ -814,6 +813,16 @@ body.clean .extras { display: none; }
 
 <script>
 (() => {
+  // 글꼴은 페이지가 다 뜬 뒤에 받는다. 글꼴 서버가 느리거나 막혀도(사파리 개인정보 보호 등) 화면이 바로 뜨고,
+  // 그동안은 기기 기본 한글 글꼴(Apple SD Gothic Neo, 맑은 고딕)로 보인다.
+  const loadFont = () => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap';
+    document.head.appendChild(l);
+  };
+  if (document.readyState === 'complete') loadFont(); else window.addEventListener('load', loadFont, { once: true });
+
   const ic = (n, c = '') => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const num = (n) => new Intl.NumberFormat('ko-KR').format(n);
   const won = (n) => num(n) + '원';
@@ -1440,10 +1449,15 @@ body.clean .extras { display: none; }
     const narrow = matchMedia('(max-width: 1100px)').matches;
     const aw = stageEl.clientWidth, ah = narrow ? Infinity : stageEl.clientHeight;
     const s = Math.min(1, aw / W, ah / H);
+    if (!(s > 0)) return;
+    const key = `${W}x${H}@${s.toFixed(4)}`;
+    if (key === lastFit) return; // 같은 크기면 다시 쓰지 않아 크기 감지가 무한히 반복되지 않게 한다
+    lastFit = key;
     deviceEl.style.transform = `scale(${s})`;
     boxEl.style.width = `${W * s}px`;
     boxEl.style.height = `${H * s}px`;
   }
+  let lastFit = '';
 
   function countUp(root) {
     root.querySelectorAll('[data-count]').forEach((el) => {
@@ -1682,7 +1696,8 @@ body.clean .extras { display: none; }
     if (e.target.tagName === 'IMG' && e.target.closest('.ph')) { e.target.classList.add('loaded'); LOADED.add(e.target.dataset.file); }
   }, true);
   window.addEventListener('hashchange', fromHash);
-  new ResizeObserver(fit).observe(stageEl);
+  if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(fit)).observe(stageEl);
+  else window.addEventListener('resize', fit);
   fromHash();
 })();
 </script>
