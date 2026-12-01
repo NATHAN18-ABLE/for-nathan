@@ -132,6 +132,7 @@ h1, h2, h3, h4, p { margin: 0; }
 
 /* ---------- Clean (capture-only) mode ---------- */
 body.clean .rail, body.clean .nav, body.clean .hint { display: none; }
+#demo[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
 body.clean .shell { grid-template-columns: minmax(0, 1fr); }
 body.clean .main { padding-inline: 96px; }
 .clean-note { display: none; font-size: 14px; color: var(--ink-3); }
@@ -140,6 +141,40 @@ body.clean .clean-note { display: block; }
 body.clean .clean-exit { display: inline-flex; opacity: 0; transition: opacity 200ms ease; }
 body.clean .clean-exit:focus-visible { opacity: 1; }
 @media (hover: hover) and (pointer: fine) { body.clean .clean-exit:hover { opacity: 1; } }
+
+/* ---------- Demo (live presentation) mode ----------
+   단계 바는 번호만 남겨 접고, 설명은 줄이고, 기기 화면을 최대한 키운다. 1280x720 화면 공유와 1920x1080 프로젝터 모두 대상. */
+body.demo .shell { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+body.demo .rail { padding: 14px 8px; border-radius: 20px; align-items: center; }
+body.demo .brand { padding: 0 0 12px; }
+body.demo .brand > div:last-child, body.demo .rail-group h2, body.demo .rail-item .lbl, body.demo .rail-foot { display: none; }
+body.demo .rail-list { gap: 10px; }
+body.demo .rail-item { padding: 5px; justify-content: center; border-radius: 50%; }
+body.demo .rail-item .n { width: 30px; height: 30px; font-size: 13.5px; }
+body.demo .rail-item[aria-current="step"] { background: transparent; }
+body.demo .main { grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); column-gap: 40px; padding: 12px 20px 12px 24px; }
+body.demo .main.is-console { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); column-gap: 28px; }
+body.demo .copy-body { gap: 14px; padding-bottom: 12px; }
+body.demo .who { font-size: 13px; padding: 5px 12px 5px 10px; }
+body.demo .step-no { font-size: 46px; }
+body.demo .step-no small { font-size: 20px; }
+body.demo .step-title { font-size: clamp(22px, 2.1vw, 34px); }
+body.demo .step-desc { font-size: clamp(14px, 1.15vw, 18px); line-height: 1.6; }
+body.demo .point { font-size: 14px; padding: 10px 12px; }
+body.demo .reaction .ph { width: 48px; height: 48px; }
+body.demo .bubble { font-size: 17px; padding: 10px 16px; }
+body.demo .hint, body.demo .kbd { display: none; }
+body.demo .clean-note { display: block; font-size: 12.5px; }
+body.demo .nav .btn { height: 42px; padding: 0 14px; font-size: 14.5px; border-radius: 12px; }
+body.demo .ex-btn { height: 34px; font-size: 13.5px; }
+@media (min-width: 1600px) and (min-height: 900px) {
+  body.demo .main { grid-template-columns: minmax(280px, 430px) minmax(0, 1fr); }
+  body.demo .main.is-console { grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); }
+  body.demo .step-no { font-size: 60px; }
+  body.demo .step-title { font-size: 36px; }
+  body.demo .step-desc { font-size: 19px; }
+}
+@media (max-width: 1100px) { body.demo .shell { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Swap transition ---------- */
 .swap { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out), filter 240ms var(--ease-out); }
@@ -801,8 +836,9 @@ body.clean .extras { display: none; }
       <div class="nav">
         <button class="btn btn-ghost" id="prev" type="button"><svg class="ic"><use href="#i-arrow-left"/></svg>이전</button>
         <button class="btn btn-primary" id="next" type="button">다음<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+        <button class="btn btn-ghost" id="demo" type="button" aria-pressed="false" title="단계 바를 접고 시연 화면을 크게 보여 줍니다"><svg class="ic"><use href="#i-hand-pointing"/></svg>시연 모드</button>
         <button class="btn btn-ghost" id="clean" type="button" title="단계 바와 버튼을 숨겨 캡처용 화면만 남깁니다"><svg class="ic"><use href="#i-monitor"/></svg>캡처 모드</button>
-        <span class="kbd"><kbd>←</kbd> <kbd>→</kbd> 이동 <kbd>C</kbd> 캡처 모드</span>
+        <span class="kbd"><kbd>←</kbd> <kbd>→</kbd> 이동 <kbd>D</kbd> 시연 <kbd>C</kbd> 캡처</span>
       </div>
     </section>
     <section class="stage" id="stage" aria-label="시연 화면">
@@ -1416,7 +1452,7 @@ body.clean .extras { display: none; }
   const rail = document.getElementById('rail');
   rail.innerHTML = GROUPS.map((g) => `
     <div class="rail-group"><h2>${g.name}</h2><ol>${g.steps.map((n) => `
-      <li><button class="rail-item" type="button" data-step="${n}"><span class="n">${n}</span>${STEPS[n].short}</button></li>`).join('')}
+      <li><button class="rail-item" type="button" data-step="${n}" title="${n}. ${STEPS[n].short}" aria-label="${n}단계 ${STEPS[n].short}"><span class="n">${n}</span><span class="lbl">${STEPS[n].short}</span></button></li>`).join('')}
     </ol></div>`).join('');
 
   /* ---------- render ---------- */
@@ -1428,6 +1464,8 @@ body.clean .extras { display: none; }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let current = 0;
   let clean = false;
+  let demo = false;
+  const modeKey = () => (clean ? 'clean' : demo ? 'demo' : 'step');
 
   function copyHTML(n) {
     const s = STEPS[n], [who, icon, cls] = WHO(n);
@@ -1449,7 +1487,8 @@ body.clean .extras { display: none; }
     const W = d.offsetWidth, H = d.offsetHeight;
     const narrow = matchMedia('(max-width: 1100px)').matches;
     const aw = stageEl.clientWidth, ah = narrow ? Infinity : stageEl.clientHeight;
-    const s = Math.min(1, aw / W, ah / H);
+    // 시연 모드에서는 큰 화면(프로젝터)에서 기기를 원래 크기보다 키운다.
+    const s = Math.min(demo ? 1.35 : 1, aw / W, ah / H);
     if (!(s > 0)) return;
     const key = `${W}x${H}@${s.toFixed(4)}`;
     if (key === lastFit) return; // 같은 크기면 다시 쓰지 않아 크기 감지가 무한히 반복되지 않게 한다
@@ -1535,7 +1574,7 @@ body.clean .extras { display: none; }
     document.getElementById('prev').disabled = n === 1;
     document.getElementById('next').disabled = n === TOTAL;
     if (push) {
-      const h = `#${clean ? 'clean' : 'step'}-${n}`;
+      const h = `#${modeKey()}-${n}`;
       setHash(h);
     }
     if (first || reduce.matches) { paint(n); return; }
@@ -1551,18 +1590,22 @@ body.clean .extras { display: none; }
     catch (err) { try { location.hash = h; } catch (err2) { /* 주소를 못 바꿔도 화면은 정상 동작 */ } }
   }
 
-  function setClean(on) {
-    clean = on;
-    document.body.classList.toggle('clean', on);
-    setHash(`#${on ? 'clean' : 'step'}-${current}`);
+  // 보기 방식: 기본(step), 시연(demo), 캡처(clean). 시연과 캡처는 동시에 켜지지 않는다.
+  function applyMode(m) {
+    clean = m === 'clean';
+    demo = m === 'demo';
+    document.body.classList.toggle('clean', clean);
+    document.body.classList.toggle('demo', demo);
+    document.getElementById('demo').setAttribute('aria-pressed', demo);
     requestAnimationFrame(fit);
   }
+  function setClean(on) { applyMode(on ? 'clean' : 'step'); setHash(`#${modeKey()}-${current}`); }
+  function setDemo(on) { applyMode(on ? 'demo' : 'step'); setHash(`#${modeKey()}-${current}`); }
 
   function fromHash() {
-    const m = /^#(step|clean)-(\d{1,2})$/.exec(location.hash);
+    const m = /^#(step|clean|demo)-(\d{1,2})$/.exec(location.hash);
     if (!m) return go(current || 1, { push: false });
-    const on = m[1] === 'clean';
-    if (on !== clean) { clean = on; document.body.classList.toggle('clean', on); }
+    if (m[1] !== modeKey()) applyMode(m[1]);
     go(+m[2], { push: false });
     requestAnimationFrame(fit);
   }
@@ -1646,6 +1689,7 @@ body.clean .extras { display: none; }
   document.getElementById('prev').addEventListener('click', () => go(current - 1));
   document.getElementById('next').addEventListener('click', () => go(current + 1));
   document.getElementById('clean').addEventListener('click', () => setClean(true));
+  document.getElementById('demo').addEventListener('click', () => setDemo(!demo));
   document.getElementById('cleanExit').addEventListener('click', () => setClean(false));
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea')) return;
@@ -1654,6 +1698,7 @@ body.clean .extras { display: none; }
     else if (e.key === 'Home') go(1);
     else if (e.key === 'End') go(TOTAL);
     else if (e.key === 'c' || e.key === 'C') setClean(!clean);
+    else if (e.key === 'd' || e.key === 'D') setDemo(!demo);
     else if (e.key === 'Escape') {
       if (state.cert) ACTIONS['cert-close']();
       else if (state.notif) ACTIONS['notif-close']();
