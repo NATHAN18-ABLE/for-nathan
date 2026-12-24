@@ -23,3 +23,14 @@
 node render.js 0 1200 video.mp4      # 1440x2560, 60fps, 20초
 ffmpeg -i video.mp4 -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart snowy_village.mp4
 ```
+
+## 코드 창 영상 (최종본에 쓰는 방식)
+
+`code-pane.html`은 산타 영상과 같은 모양의 코드 창(1440x806)이다. 장면마다 보여줄 줄과 시간은 파일 안의 `PARTS`에 있다.
+마을 영상의 아래쪽(y=1754)에 덮어 붙인다.
+
+```bash
+node code-pane.cjs 3,5.2 png               # 3초, 5.2초 화면을 s_3.png, s_5.2.png로 확인
+node code-pane.cjs 0 1200 pane.mp4         # 60fps, 20초
+ffmpeg -i video.mp4 -i pane.mp4 -filter_complex "overlay=0:1754,format=yuv420p" -c:v libx264 -crf 15 -movflags +faststart nathan_christmas.mp4
+```
