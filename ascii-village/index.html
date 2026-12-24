@@ -23,7 +23,8 @@ body.wide{grid-template-rows:100%;grid-template-columns:minmax(0,1fr) min(40%,72
 button{all:unset;cursor:pointer;color:#8b97b0;padding:.5em .2em;font-size:max(12px,calc(var(--fs)*.85))}button:hover{color:#fff}button:focus-visible{outline:2px solid #f2b45c;outline-offset:2px}
 #view{position:relative;flex:1;overflow:hidden;}
 #code{position:absolute;inset:0 0 auto;margin:0;font:400 var(--cs)/var(--cl) JB,monospace;white-space:pre;will-change:transform}
-#code div{height:var(--cl)}#code u,#code s{display:inline-block;text-decoration:none;text-align:right;color:#4a5369}#code u{width:4ch;margin-right:2.4ch}#code s{width:9ch;color:#5d7390}#code .hot s{color:#f2b45c}#code .now u{color:#dfe5f1}#code em{font-style:normal;color:#8fa3c4;margin-left:3ch}
+#code div{height:var(--cl)}#code u,#code s{display:inline-block;text-decoration:none;text-align:right;color:#4a5369}#code u{width:4ch;margin-right:2.4ch}#code s{width:9ch;color:#5d7390}#code .hot s{color:#f2b45c}#code .now u{color:#dfe5f1}#code em{font-style:normal;color:#8fa3c4;margin-left:3ch}#code .done em{color:#e8c27a}
+#out{flex:none;margin:0;height:calc(var(--cl)*5.6);padding:calc(var(--cl)*.3) 0;overflow:hidden;background:#07090f;border-top:1px solid #1c2233;font:400 var(--cs)/var(--cl) JB,monospace;color:#5d7390}#out b{font-weight:400}#out div{height:var(--cl);padding-left:1.6ch;white-space:pre}#out div:last-child{color:#c9d1e0}
 .slim #code s{display:none}
 #line{position:absolute;left:0;right:0;top:0;height:var(--cl);background:#1c2233;box-shadow:inset 3px 0 #f2b45c;will-change:transform}
 i{font-style:normal}.c{color:#66708a}.s{color:#9ccc7c}.k{color:#f0647c}.n{color:#f0a25e}.f{color:#6fb1f5}
@@ -32,7 +33,7 @@ i{font-style:normal}.c{color:#66708a}.s{color:#9ccc7c}.k{color:#f0647c}.n{color:
 </head>
 <body>
 <main id="stage" aria-label="글자로 그려지는 눈 오는 크리스마스 마을"><canvas id="sky"></canvas><pre id="hud"></pre></main>
-<section id="pane"><div id="tab"><b>snowy_village.js</b><button id="again">다시 보기</button><span id="state">running</span></div><div id="view"><div id="line"></div><pre id="code"></pre></div></section>
+<section id="pane"><div id="tab"><b>snowy_village.js</b><button id="again">다시 보기</button><span id="state">running</span></div><div id="view"><div id="line"></div><pre id="code"></pre></div><pre id="out" aria-hidden="true"></pre></section>
 <script>
 // ---------------------------------------------------------------- helpers the scene is written with
 const { sin, cos, abs, sqrt, hypot, floor, min, max, pow, exp, PI, atan2, round, sign } = Math
@@ -86,7 +87,7 @@ const put = (p, n, c, o = {}) => {
   cloud[i + 16] = INK_ID[o.ink ?? 'snow']; cloud[i + 17] = o.phase ?? rand(); cloud[i + 18] = o.lit ?? 0
   normals[j] = m[0]; normals[j + 1] = m[1]; normals[j + 2] = m[2]
   albedo[j] = c[0]; albedo[j + 1] = c[1]; albedo[j + 2] = c[2]
-  lineOf[count] = HERE; outerOf[count] = OUTER; innerOf[count] = INNER
+  lineOf[count] = HERE; keep(count, cloud[i + 7])
   emitted[count++] = o.glow ?? 0
 }
 // panel: a flat sheet from corner o along u and v; paint(a, b) returns [colour, options] or nothing
@@ -111,7 +112,7 @@ const crate = (w, h, d, paint, gap = .025) => {
   panel([-x, h, z], [w, 0, 0], [0, 0, -d], paint, gap)
 }
 // lamp: a real light source; its glow falls on every point that faces it
-const lamp = (p, c, power, o = {}) => lamps.push({ p: world(p), n: o.n ? unit(world(o.n, 0)) : null, c, power, t: mix(T0, T1, o.t ?? 1), tree: !!o.tree })
+const lamp = (p, c, power, o = {}) => (o.tree && SEEN && treeLamps.push({ line: HERE, y: p[1], seen: SEEN() }), lamps.push({ p: world(p), n: o.n ? unit(world(o.n, 0)) : null, c, power, t: mix(T0, T1, o.t ?? 1), tree: !!o.tree }))
 
 // ---------------------------------------------------------------- smaller props the scene calls by name
 const moonrise = (dir, dist, r) => {
@@ -495,22 +496,32 @@ play({ scene: 'christmas eve', snow: 'forever' })
 </script>
 <script>
 // ---------------------------------------------------------------- the code window follows what the code really did
-// Before the scene runs, every call in it is made to note its own line number and the loop counters around it.
-// Each point then remembers which line placed it, so at second t we know exactly which lines are at work.
-let HERE = 0, OUTER = 0, INNER = 0
-const lineOf = new Uint16Array(MAX), outerOf = new Float32Array(MAX), innerOf = new Float32Array(MAX)
+// Before the scene runs, every call in it is made to note its own line and the variables it can see.
+// Each point remembers the line that placed it; a few points per tick also keep the values of that very moment.
+let HERE = 0, SEEN = null
+const FPS = 30, lineOf = new Uint16Array(MAX), keptAt = [], kept = [], treeLamps = [], SCOPE = []
+const keep = (i, t) => {
+  if (!SEEN || t < 0) return
+  const k = floor(t * FPS) * 1000 + HERE; if (keptAt[k] === undefined || t >= keptAt[k]) { keptAt[k] = t; kept[k] = SEEN() }
+}
 const tools = { put, ball, panel, crate, lamp, moonrise, fairy, icicles, chimney, church, snowman, bulb, star, switchOn, reindeer, sleigh, fly }
-const here = (n, k = 0, i = 0) => { HERE = n; OUTER = k; INNER = i; return tools }
-const LOOPS = []
+const here = (n, seen) => { HERE = n; SEEN = seen; return tools }
+// the numbers a line declares: const a = .., [x, z] = ..
+const declares = code => {
+  const m = code.trim().match(/^(?:const|let) (.*)$/), parts = ['']; if (!m) return []
+  let depth = 0; for (const c of m[1]) { depth += '([{'.includes(c) - ')]}'.includes(c); if (c === ',' && !depth) parts.push(''); else parts[parts.length - 1] += c }
+  return parts.flatMap(p => { const [, l, r] = p.match(/^\s*(\[[^\]]*\]|\w+)\s*=(?!>)\s*(.*)$/) || []; return !l || /^(\w+|\([^)]*\)) =>/.test(r) ? [] : l.match(/\w+/g) })
+}
 function traced(src) {
-  const calls = new RegExp(`(?<![\\w.])(${Object.keys(tools).join('|')})(?=\\()`, 'g'), open = []
+  const calls = new RegExp(`(?<![\\w.])(${Object.keys(tools).join('|')})(?=\\()`, 'g'); let open = []
   return src.split('\n').map((l, n) => {
-    const indent = l.search(/\S/), code = l.split('//')[0]; LOOPS[n] = []
+    const indent = l.search(/\S/), code = l.split('//')[0]; SCOPE[n] = []
     if (indent < 0 || !code.trim()) return l
-    while (open.length && open[open.length - 1].indent >= indent) open.pop()
-    LOOPS[n] = open.slice(-2).map(o => o.line)
-    const at = `here(${[n, ...open.slice(-2).map(o => o.name)].join(', ')})`, loop = code.match(/^\s*for \((?:let|const) (\w+)/)
-    if (loop) open.push({ indent, line: n, name: loop[1] })
+    open = open.filter(o => o.indent <= indent)
+    SCOPE[n] = open.filter((o, i) => !open.slice(i + 1).some(q => q.name === o.name))
+    const at = `here(${n}, () => [${SCOPE[n].map(o => o.name)}])`, loop = code.match(/^\s*for \((?:let|const) (\w+)/)
+    if (loop) open.push({ indent: indent + 1, line: n, name: loop[1] })
+    else if (indent) for (const name of declares(code)) open.push({ indent, line: n, name })
     return code.replace(calls, `${at}.$1`).replace(/return \[/, `return ${at}, [`)
   }).join('\n')
 }
@@ -719,61 +730,105 @@ function highlight(src) {
   const re = /(\/\/.*$)|('[^']*')|\b(const|let|for|of|if|return|function|while)\b|((?:\b\d+\.?\d*|\.\d+)\b)|([A-Za-z_]\w*)(?=\()/g
   return src.split('\n').map(l => { let o = '', k = 0; for (const m of l.matchAll(re)) { o += esc(l.slice(k, m.index)); const c = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'n' : 'f'; o += `<i class=${c}>${esc(m[0])}</i>`; k = m.index + m[0].length } return `<div>${o + esc(l.slice(k)) || ' '}</div>` }).join('')
 }
-const FPS = 30, TICKS = (END + 1) * FPS
-// what every line had placed by every tick, and the loop counters of its latest point
+const TICKS = (END + 1) * FPS, STEP = .11
+// what every line had placed by every tick
 function setupCode() {
-  const src = $('scene').textContent.replace(/^\n/, '').trimEnd(), lines = src.split('\n'), L = lines.length
+  const src = $('scene').textContent.replace(/^\n/, '').trimEnd(), lines = app.lines = src.split('\n'), L = lines.length
   $('code').innerHTML = highlight(src).replaceAll('<div>', '<div><s></s><u></u>'); app.rows = [...$('code').children]
   app.rows.forEach((r, n) => { r.children[1].textContent = n + 1; r.append(document.createElement('em')) })
-  const placed = app.placed = new Int32Array(TICKS * L), last = app.last = new Int32Array(TICKS * L).fill(-1)
+  const placed = app.placed = new Int32Array(TICKS * L)
+  app.print = []                                   // the latest point born in every eighth of a second
   for (let i = 0; i < count; i++) {
-    const t = cloud[i * STRIDE + 7], k = clamp(floor(t * FPS), 0, TICKS - 1) * L + lineOf[i]
-    placed[k]++; if (last[k] < 0 || t >= cloud[last[k] * STRIDE + 7]) last[k] = i
+    const t = cloud[i * STRIDE + 7], c = floor(t * 8); placed[clamp(floor(t * FPS), 0, TICKS - 1) * L + lineOf[i]]++
+    if (t > 0 && (app.print[c] === undefined || t > cloud[app.print[c] * STRIDE + 7])) app.print[c] = i
   }
-  const fresh = placed.slice()
-  for (let k = L; k < placed.length; k++) { placed[k] += placed[k - L]; if (last[k] < 0) last[k] = last[k - L] }
-  // the line at work: the one placing most points, or, once all is placed, the row of keys being read
-  const row = re => lines.findIndex(l => re.test(l)), flying = row(/^fly\(/), filming = row(/^const camera/), power = row(/^switchOn\(/)
+  const fresh = placed.slice(); for (let k = L; k < placed.length; k++) placed[k] += placed[k - L]
+  const row = re => lines.findIndex(l => re.test(l)), flying = row(/^fly\(/), filming = row(/^const camera/), power = row(/^switchOn\(/), lamps = treeLamps[0]?.line
+  app.reads = [flying, filming, power]; app.bulbs = []; for (let i = 0; i < count; i++) if (cloud[i * STRIDE + 18] === 1) app.bulbs.push(i)
+  // which line is busy at tick f: the one placing most points
+  const busy = f => { let best = -1, most = 0; for (let n = 0; n < L; n++) { let c = 0; for (let g = max(1, f - 2); g <= min(TICKS - 1, f + 3); g++) c += fresh[g * L + n]; if (c > most) { most = c; best = n } } return best }
+  const alive = (n, f) => app.placed[min(TICKS - 1, f + 4) * L + n] > app.placed[f * L + n]
+  const section = n => { while (n > 0 && !/^at\(/.test(lines[n])) n--; return n }
+  // the statements passed on the way to line n: the loop body around it, then the loop around that
+  const dent = n => lines[n].search(/\S/), real = n => dent(n) >= 0 && !/^\s*(\/\/|[}\])])/.test(lines[n]) && !/(,|=>)$/.test(lines[n - 1] || '')
+  const path = n => {
+    let inner = [n], outer = null, lim = dent(n); if (!lim) return { inner: [section(n), n], outer: [] }
+    for (let r = n - 1; r >= 0; r--) {
+      if (!real(r) || dent(r) > lim) continue
+      const up = dent(r) < lim, list = outer ?? inner
+      if (up && /=> \{$/.test(lines[r])) { outer = []; break }
+      list.unshift(r); if (up) { lim = dent(r); if (/^\s*for /.test(lines[r])) { if (outer) break; outer = [] } }
+      if (!lim) break
+    }
+    return { inner, outer: outer?.length ? outer : [] }
+  }
   const key = (from, t) => { let r = from; for (let n = from + 1; n < L && !/^\]/.test(lines[n]); n++) { const m = lines[n].match(/^\s*\[([\d.]+)/); if (m && +m[1] <= t) r = n } return r }
-  app.now = new Int16Array(TICKS); app.reads = [flying, filming, power]
-  let cur = 0, held = 0
-  for (let f = 0; f < TICKS; f++) {
-    const t = f / FPS; let best = -1, most = 0
-    for (let n = 0; n < L; n++) { let c = 0; for (let g = max(f ? 1 : 0, f - 2); g <= min(TICKS - 1, f + 3); g++) c += fresh[g * L + n]; if (c > most && t > 0) { most = c; best = n } }
-    if (t >= ON.t && t < FLIGHT.from) best = power
-    else if (t >= 18) best = key(filming, t)
-    else if (t >= 12.6) best = t < 13.6 ? flying - 3 + clamp(floor((t - 13) / .2)) + (t >= 13.4) : key(flying, t)
-    held++; if (best >= 0 && best !== cur && held >= 6) { cur = best; held = 0 }
-    app.now[f] = f ? cur : cur = lines.findIndex(l => l === 'at(0, 3.8)')
+  // the walk: one step after another, each pass showing the values of the point placed at that moment
+  const walk = app.walk = []; let t = 0, cur = -1, since = 0, pass = 0
+  const step = (line, o = {}, hold = 1) => { walk.push({ t, line, pass, ...o }); t += STEP * hold }
+  while (t < END + 1) {
+    const f = floor(t * FPS); pass++
+    if (t >= FLIGHT.from && t < 13) { t = 13; continue }
+    if (t >= 13 && t < 13.05) { for (let n = section(flying); n < flying; n++) step(n, {}, 2); continue }
+    if (t >= 13) { if (t < END - 1.4) { step(flying, { live: 1 }); step(key(flying, t), { live: 1 }, 2) } step(filming, { live: 1 }); step(key(filming, t), { live: 1 }, 2); continue }
+    if (t >= ON.t) {
+      const y = mix(ON.from, ON.to, (t - ON.t) / ON.seconds), lamp = treeLamps.filter(l => l.y <= y + .4).pop(), p = path(lamps)
+      if (cur !== power) { step(section(power)); step(power, {}, 2); cur = power }
+      for (const n of [...p.outer, ...p.inner]) step(n, { from: lamps, seen: lamp?.seen }); continue
+    }
+    const best = busy(f)
+    if (best >= 0 && best !== cur && (cur < 0 || !alive(cur, f) || section(best) !== section(cur) || t - since > .9 || cur < best && fresh[f * L + best] > 9 * fresh[f * L + cur])) { cur = best; since = t; pass = 1 }
+    if (cur < 0) { t += STEP; continue }
+    let seen; for (let g = min(TICKS - 1, f + 5); g > f - 12 && !seen; g--) seen = kept[g * 1000 + cur]
+    const p = path(cur), here = section(cur)
+    for (const n of pass % 3 === 1 ? [...p.outer, ...p.inner] : dent(cur) ? p.inner : [cur]) { step(n, { from: cur, seen }, n === cur ? 2 : 1); const b = busy(floor(t * FPS)); if (t >= ON.t || b >= 0 && section(b) !== here) break }
   }
-  app.start = lines.map((l, i) => i).filter(i => /^at\(/.test(lines[i]))
 }
 // the window stays put while a loop runs and only moves when the work leaves it
 function setupScroll() {
-  const rows = app.view / app.lh, L = app.rows.length; let top = -1, y = 0; app.top = new Float32Array(TICKS)
+  const rows = floor(app.view / app.lh), L = app.rows.length, w = app.walk; let top = -1, y = 0, k = 0; app.top = new Float32Array(TICKS)
   for (let f = 0; f < TICKS; f++) {
-    const n = app.now[f], head = max(0, ...app.start.filter(s => s <= n)) - 1
-    if (top < 0 || n < top + 1 || n > top + rows - 3) top = n - head < rows - 4 ? head : round(n - rows * .45)
-    top = clamp(top, 0, max(0, -floor(rows - L))); y = f ? mix(y, top, .3) : top; app.top[f] = y
+    while (k < w.length - 1 && w[k + 1].t <= f / FPS) k++
+    const same = w.filter((s, i) => abs(i - k) < 24 && (s.from ?? -1) === (w[k].from ?? -1) && !!s.live === !!w[k].live).map(s => s.line), lo = min(...same), hi = max(...same)
+    if (top < 0 || lo < top || hi > top + rows - 2) top = clamp(hi - lo > rows - 2 ? hi - rows + 2 : lo - floor((rows - (hi - lo)) / 3), 0, max(0, L - rows))
+    y = f ? mix(y, top, .3) : top; app.top[f] = y
   }
 }
-const show = v => Number.isInteger(v) ? v.toLocaleString('en-US') : v.toFixed(2)
+const show = v => typeof v === 'boolean' ? '' + v : Number.isInteger(v) ? v.toLocaleString('en-US') : v.toFixed(2)
+const xyz = (x, y, z) => [x, y, z].map(v => v.toFixed(2).padStart(7)).join('')
+const inkName = Object.keys(INKS)
+// what the terminal prints: points as they are placed, bulbs as they light, then every frame of the flight
+function printed(c) {
+  const t = c / 8, say = (line, n, what, col, p) => `<div>${String(line).padStart(4)}  ${n.padStart(9)}  <b style="color:rgb(${col.map(v => round(90 + 165 * min(1, v / max(...col, .01)))).join()})">${what.padEnd(8)}</b>${xyz(...p)}</div>`
+  const at = i => [cloud[i * STRIDE], cloud[i * STRIDE + 1], cloud[i * STRIDE + 2]]
+  if (t >= ON.t && t < ON.t + ON.seconds + .1) { const n = clamp(floor((t - ON.t) / ON.seconds * bulbs), 0, bulbs - 1); return say(app.reads[2] + 1, `lit ${n + 1}`, 'bulb', GOLD, at(app.bulbs[n])) }
+  if (t >= 13.2) return c % 2 && t < END - 1.2 ? say(app.reads[0] + 1, t.toFixed(2) + 's', 'sleigh', RED, team(t)) : say(app.reads[1] + 1, t.toFixed(2) + 's', 'camera', SNOW, camera(t).eye)
+  const i = app.print[c]; if (i === undefined) return ''
+  let n = 0, f = floor(t * FPS); for (let r = 0; r < app.rows.length; r++) n += app.placed[min(TICKS - 1, f + 3) * app.rows.length + r]
+  return say(lineOf[i] + 1, '#' + n.toLocaleString('en-US'), inkName[cloud[i * STRIDE + 16]], [albedo[i * 3], albedo[i * 3 + 1], albedo[i * 3 + 2]], at(i))
+}
 function drawCode(t) {
-  const L = app.rows.length, x = clamp(t * FPS, 0, TICKS - 1.001), f = floor(x + .01), n = app.now[f], y = mix(app.top[f], app.top[min(TICKS - 1, f + 1)], clamp(x - f)) * app.lh
+  const L = app.rows.length, x = clamp(t * FPS, 0, TICKS - 1.001), f = floor(x + .01), y = mix(app.top[f], app.top[min(TICKS - 1, f + 1)], clamp(x - f)) * app.lh, w = app.walk
+  let k = 0, hi = w.length; while (k + 1 < hi) { const m = (k + hi) >> 1; w[m].t <= t + .001 ? k = m : hi = m }
+  const now = w[k], n = now.line
   $('code').style.transform = `translate3d(0,${-y}px,0)`
   $('line').style.transform = `translate3d(0,${n * app.lh - y}px,0)`
   if (f === app.tick) return
   app.tick = f
-  const notes = {}, p = app.last[f * L + n], [flying, filming, power] = app.reads, [outer, inner] = LOOPS[n]
-  if (n >= filming || n > flying && n < filming) notes[n >= filming ? filming : flying] = `t = ${t.toFixed(2)}`
-  else if (n === power) notes[n] = `lit = ${floor(clamp((t - ON.t) / ON.seconds) * bulbs)}`
-  else if (p >= 0) { if (outer !== undefined) notes[outer] = `${name(outer)} = ${show(outerOf[p])}`; if (inner !== undefined) notes[inner] = `${name(inner)} = ${show(innerOf[p])}` }
+  // values show up as their line is passed; until then the ones of the pass before stay
+  const notes = {}, [flying, filming, power] = app.reads, done = new Set([n]); for (let q = k; q >= 0 && w[q].pass === now.pass; q--) done.add(w[q].line)
+  const write = (s, only) => s?.seen && SCOPE[s.from].forEach((o, i) => { const v = s.seen[i]; if ((typeof v === 'number' || typeof v === 'boolean') && done.has(o.line) === only) (notes[o.line] ??= []).push(`${o.name} = ${show(v)}`) })
+  let before = k; while (before > 0 && w[before].pass === now.pass) before--
+  write(now, true); if (w[before].from === now.from) write(w[before], false)
+  if (now.live) for (const r of [flying, filming]) notes[r] = [`t = ${t.toFixed(2)}`]
+  if (t >= ON.t && t < 13) notes[power] = [`lit = ${floor(clamp((t - ON.t) / ON.seconds) * bulbs)}`]
   for (let r = max(0, floor(y / app.lh) - 2); r < min(L, (y + app.view) / app.lh + 2); r++) {
     const el = app.rows[r], c = app.placed[f * L + r], hot = c > app.placed[max(0, f - 4) * L + r]
-    el.className = (hot ? 'hot ' : '') + (r === n ? 'now' : ''); el.children[0].textContent = c ? c.toLocaleString('en-US') : ''; el.lastChild.textContent = notes[r] ?? ''
+    el.className = (hot ? 'hot ' : '') + (r === n ? 'now ' : '') + (r === n || now.live ? 'done' : ''); el.children[0].textContent = c ? c.toLocaleString('en-US') : ''; el.lastChild.textContent = notes[r]?.join('  ') ?? ''
   }
+  let out = ''; for (let c = floor(t * 8), got = 0; c > 0 && got < 5; c--) { const l = printed(c); if (l) { out = l + out; got++ } }
+  $('out').innerHTML = out
 }
-const name = r => app.rows[r].textContent.match(/for \((?:let|const) (\w+)/)[1]
 function layout() {
   const w = innerWidth, h = innerHeight, wide = w / h > 1.1
   document.body.classList.toggle('wide', wide)
