@@ -20,7 +20,7 @@
 ## MP4로 뽑기 (Node, Playwright, ffmpeg 필요)
 
 ```bash
-node render.js 0 1200 video.mp4      # 1440x2560, 60fps, 20초
+node render.cjs 0 1200 video.mp4      # 1440x2560, 60fps, 20초
 ffmpeg -i video.mp4 -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart snowy_village.mp4
 ```
 

@@ -1,4 +1,4 @@
-// node render.js FROM_FRAME TO_FRAME OUT.mp4   (60 fps, 1440 x 2560)
+// node render.cjs FROM_FRAME TO_FRAME OUT.mp4   (60 fps, 1440 x 2560)
 const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path');
 (async () => {
   const [, , a, b, out] = process.argv, W = 1440, H = 2560
