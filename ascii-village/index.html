@@ -558,7 +558,7 @@ void main(){
   if (team) {
     float j = aTree.x, w = uT*11.5 + aTree.w; vec2 q = p.xy;
     if (uFlying < .5) hide = 1.;
-    if (j > 4.5) { float lag = aTree.y*(1.+.0*aTree.z), at = lag*22.9, f = fract(at); int k = int(at); vec3 c = mix(uPath[k], uPath[k+1], f); float far = lag*2.3; p = c + uFwd*(-1.9*exp(-lag*30.)-1.6) + vec3(p.x,p.y-.2,p.z)*(1.+3.2*lag) + vec3(sin(aTree.w*60.+uT*2.)*.25*lag, -.42*far*far, cos(aTree.w*40.+uT*1.7)*.25*lag); on *= (1.-lag)*(.35+1.1*step(.45, fract(aTree.z*9. + uT*2.6))); }
+    if (j > 4.5) { float lag = aTree.y*(1.+.0*aTree.z), at = lag*22.9, f = fract(at); int k = int(at); vec3 c = mix(uPath[k], uPath[k+1], f); float far = lag*2.3; p = c + uFwd*(-1.4*exp(-lag*30.)-1.2) + vec3(p.x,p.y-.2,p.z)*(.75+3.*lag) + vec3(sin(aTree.w*60.+uT*2.)*.25*lag, -.42*far*far, cos(aTree.w*40.+uT*1.7)*.25*lag); on *= (1.-lag)*(.35+1.1*step(.45, fract(aTree.z*9. + uT*2.6))); }
     else {
       if (j > 3.5) { q = vec2(aTree.y, aTree.z) + turn(q - vec2(aTree.y, aTree.z), -.35 + .45*sin(uT*7.)); }
       else if (j > 2.5) { q.y += .05*sin(uT*11.5 + aTree.w*4.)*aTree.w; }
@@ -568,7 +568,7 @@ void main(){
         q.y += .06*sin(uT*11.5 + floor(aTree.y)*2.2);
       }
       else q = turn(q, .035*sin(uT*2.6)) + vec2(0., .03*sin(uT*3.1));
-      q.x -= 1.25; vec3 upv = cross(uSide, uFwd); p = uPath[0] + uFwd*q.x*1.12 + upv*(q.y-.7)*1.12 + uSide*p.z*1.12; size *= 1.1;
+      q.x -= 1.25; vec3 upv = cross(uSide, uFwd); p = uPath[0] + (uFwd*q.x + upv*(q.y-.7) + uSide*p.z)*.84; size *= .85;
     }
   }
   if (ink == ${INK_ID.bulb}.) on *= .74 + .26*sin(uT*(2.+3.*phase) + phase*70.);
