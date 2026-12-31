@@ -9,4 +9,5 @@ window.seek = t => {
   words.style.opacity = t < q.t ? 0 : 1
   hud.textContent = `seoul   ${c}\npoints  ${placed(t).toLocaleString('en-US')}\nyear    ${t < 8 ? 2026 : 2027}`
 }
+window.drawPane = drawPane
 window.ready = true

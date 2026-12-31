@@ -706,13 +706,13 @@ const walk = PARTS.flatMap(([name, a, b, from, to]) => {
 lines.forEach((l, n) => { const m = l.match(/^fire\('\w+', ([\d.]+)/); if (m) walk.push({ t: +m[1], n, name: +m[1] < 8.9 ? 'midnight' : 'fireworks' }) })
 const line = (t, n, name) => walk.push({ t, n: n - 1, name })
 const calm = find(/^hush\(/), fan = find(/i < 520/), rain = find(/^const RAIN/), film = find(/^film\(/)
-line(5.9, calm, 'hush'); line(6.1, calm + 1, 'spark'); line(8.4, fan, 'midnight'); line(8.65, fan + 1, 'midnight')
+line(5.9, calm, 'hush'); line(6.1, calm + 1, 'spark'); const load = find(/const h = kind/); for (let i = 0; i < 6; i++) line(6.8 + i * .2, load + i, 'fireworks'); line(8.4, fan, 'midnight'); line(8.65, fan + 1, 'midnight')
 line(15, rain, 'golden rain'); line(15.4, rain + 1, 'golden rain'); line(15.9, rain + 2, 'golden rain'); line(16.6, rain + 3, 'golden rain')
 ;[0, 2, 3, 4].forEach((k, i) => line(17.9 + i * .5, film + k, 'camera'))
 walk.sort((a, b) => a.t - b.t)
 // the view keeps the running line a little above the middle and glides after it
 const ROWS = (H - BAR) / LH, glide = new Float64Array(1201); { let k = 0, y = null
-  for (let f = 0; f <= 1200; f++) { while (walk[k + 1]?.t <= f / 60 + 1e-6) k++; const g = Math.max(0, Math.min(walk[k].n - ROWS * .42, lines.length - ROWS + .6)); y = y === null ? g : y + (g - y) * .09; glide[f] = y } }
+  for (let f = 0; f <= 1200; f++) { while (walk[k + 1]?.t <= f / 60 + .1) k++; const g = Math.max(0, Math.min(walk[k].n - ROWS * .42, lines.length - ROWS + .6)); y = y === null ? g : y + (g - y) * .17; glide[f] = y } }
 const text = (s, px, y, c) => { x.fillStyle = c; for (let i = 0; i < s.length; i++) if (s[i] !== ' ') x.fillText(s[i], px + i * CW, y) }
 window.draw = f => {
   const now = walk.findLast(w => w.t <= f / 60 + 1e-6), y0 = glide[f]
@@ -743,5 +743,6 @@ window.seek = t => {
   words.style.opacity = t < q.t ? 0 : 1
   hud.textContent = `seoul   ${c}\npoints  ${placed(t).toLocaleString('en-US')}\nyear    ${t < 8 ? 2026 : 2027}`
 }
+window.drawPane = drawPane
 window.ready = true
 </script>
