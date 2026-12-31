@@ -7,92 +7,103 @@ body{margin:0;background:#000;width:1440px;height:2560px;position:relative;overf
 <canvas id=sky></canvas><canvas id=c width=1440 height=806></canvas><pre id=hud></pre><pre id=words></pre>
 <script id=scene type=text/plain>
 // nathan_2027.js
-// The last ten seconds of 2026 over the Han River, drawn with letters.
-import { at, put, panel, drone, dial, star, rocket, flash, say, film } from './night.js'
+// The last seconds of 2026 over the Han River, drawn with letters.
+import { at, put, panel, drone, star, rocket, flash, hush, river, say, film } from './night.js'
 import { rand, spread, mix, hash, noise, TAU, GOLDEN } from './night.js'
 
 const { sin, cos, abs, sqrt, floor, round, exp } = Math
-const MIDNIGHT = 10
+const MIDNIGHT = 8
 const ICE = [.62, .82, 1], GOLD = [1, .43, .09], WHITE = [1, .90, .76], WARM = [1, .52, .18]
-const RED = [1, .16, .12], ROSE = [1, .30, .52], MINT = [.22, 1, .58], BLUE = [.26, .46, 1]
-const STONE = [.30, .38, .62], VIOLET = [.66, .34, 1], AMBER = [1, .72, .36]
+const RED = [1, .14, .10], ROSE = [1, .24, .46], MINT = [.16, 1, .52], BLUE = [.20, .42, 1]
+const STONE = [.24, .31, .54], VIOLET = [.60, .28, 1], AMBER = [1, .66, .28]
 
 // a clear night, hills behind the city, a dark river
 at(-2, -1)
-for (let i = 0; i < 900; i++) {
+for (let i = 0; i < 1300; i++) {
   const a = rand() * TAU, y = 4 + 66 * rand()
   put([80 * cos(a), y, 80 * sin(a)], [0, 1, 0], ICE,
-    { ink: 'spark', glow: .08 + .5 * rand() ** 5, twinkle: .6 })
+    { ink: 'spark', glow: .05 + 1.4 * rand() ** 7, twinkle: .7 })
 }
-for (let i = 0; i < 60000; i++) {
-  const x = 90 * (rand() - .5), h = 3.4 * noise(x * .16 + 3, 1) + 1.1 * noise(x * .7, 5)
-  put([x, h * sqrt(rand()), -30], [noise(x * 3, h) - .5, .4, 1], STONE, { ink: 'hill', size: .1 })
+for (let i = 0; i < 70000; i++) {
+  const x = 90 * (rand() - .5), h = 3.6 * noise(x * .16 + 3, 1) + 1.1 * noise(x * .7, 5)
+  put([x, h * sqrt(rand()), -30], [noise(x * 3, h) - .5, .4, 1], STONE,
+    { ink: 'hill', size: .1 })
 }
-for (let i = 0; i < 26000; i++)
-  put([spread(26), 0, 15 - 24 * rand()], [0, 1, 0], [.20, .34, .72], { ink: 'water', size: .04 })
+river([.030, .060, .150])
 
 // the city grows up out of the dark, window by window
-at(-.7, 2.4)
-const block = (x, z, w, h, t, lit) => {
-  const floors = round(h / .36), rooms = round(w / .27)
+at(-.7, 2.2)
+const block = (x, z, w, h, t, lit, y = 0) => {
+  const floors = round(h / .29), rooms = round(w / .21)
   const face = (a, b) => {
     const i = floor(a * rooms), j = floor(b * floors), on = hash(i + x * 7, j + z) < lit
-    const glass = abs(a * rooms - i - .5) < .33 && abs(b * floors - j - .5) < .29
+    const glass = abs(a * rooms - i - .5) < .32 && abs(b * floors - j - .5) < .28
+    const edge = b > 1 - .05 / h ? { glow: .22, t: t + .3 } : { t: t + .3 * b }
     return glass && on
       ? [hash(j, i + x) < .8 ? WARM : ICE,
-        { ink: 'pane', glow: .95, t: t + .3 * b, late: .5 * hash(i, j) }]
-      : [STONE, { t: t + .3 * b }]
+        { ink: 'pane', glow: .5 + .7 * hash(i, j + x), t: t + .3 * b, late: .5 * hash(i, j) }]
+      : [STONE, edge]
   }
-  panel([x - w / 2, 0, z], [w, 0, 0], [0, h, 0], face)
-  panel([x + w / 2, 0, z], [0, 0, -w], [0, h, 0], face)
-  panel([x - w / 2, 0, z - w], [0, 0, w], [0, h, 0], face)
-  if (h > 2.2)
-    put([x, h + .1, z], [0, 1, 0], RED, { ink: 'pane', glow: 1.6, size: .08, t, twinkle: 1 })
+  panel([x - w / 2, y, z], [w, 0, 0], [0, h, 0], face)
+  panel([x + w / 2, y, z], [0, 0, -w], [0, h, 0], face)
+  panel([x - w / 2, y, z - w], [0, 0, w], [0, h, 0], face)
 }
-for (let i = 0; i < 44; i++) {
-  const x = mix(-14, 14, i / 43) + spread(.2), back = i % 2
-  const tall = .5 + .7 * rand() + back * (.7 + .9 * rand())
-  block(x, -9.5 - 2 * back, .75 + .4 * rand(), tall, .7 * hash(i, 3), .4 + .3 * rand())
+const mast = (x, y, z, h, t) => {
+  for (let b = 0; b < h; b += .03)
+    put([x, y + b, z], [0, 0, 1], STONE, { ink: 'steel', glow: .2, t })
+  put([x, y + h, z], [0, 1, 0], RED, { ink: 'pane', glow: 1.8, size: .09, t, twinkle: 1 })
+}
+for (let i = 0; i < 54; i++) {
+  const x = mix(-14, 14, i / 53) + spread(.2), back = i % 2, w = .6 + .45 * rand()
+  const tall = .45 + .7 * rand() + back * (.6 + 1.1 * rand()), t = .7 * hash(i, 3)
+  block(x, -9.5 - 2 * back, w, tall, t, .3 + .35 * rand())
+  if (tall > 1.5) block(x, -9.7 - 2 * back, w * .55, .32, t + .1, .6, tall)
+  if (tall > 1.7) mast(x, tall + .3, -9.9 - 2 * back, .5, t + .2)
 }
 
 // Lotte World Tower on the right, N Seoul Tower on its hill on the left
-at(.4, 2.6)
-for (let i = 0; i < 26000; i++) {
-  const u = rand(), a = rand() * TAU, r = .62 * (1 - .78 * u ** 2.4)
+at(.4, 2.4)
+for (let i = 0; i < 34000; i++) {
+  const u = rand(), a = rand() * TAU, r = .6 * (1 - .78 * u ** 2.4)
   const seam = abs(sin(a / 2 + .4)) < .07
   if (u > .9 && seam) continue
-  const lit = hash(floor(u * 46), floor(a * 7)) < .42
-  put([7.7 + r * cos(a), 4.8 * u, -9 + r * sin(a)], [cos(a), 0, sin(a)],
-    seam || lit ? WHITE : STONE,
-    { ink: lit ? 'pane' : 'steel', glow: seam ? 1.5 : lit ? .62 : 0, t: .7 * u })
+  const lit = hash(floor(u * 54), floor(a * 8)) < .42
+  put([7.5 + r * cos(a), 4.7 * u, -9 + r * sin(a)], [cos(a), 0, sin(a)],
+    seam || lit ? WHITE : ICE,
+    { ink: lit ? 'pane' : 'steel', glow: seam ? 1.5 : lit ? .6 : .16, t: .7 * u })
 }
-for (let i = 0; i < 22000; i++) {
+for (let i = 0; i < 26000; i++) {
   const x = spread(3.4), z = spread(2.4), h = 1.7 * exp(-(x * x + z * z) / 2.4)
-  put([x - 7.9, h, z - 11], [x, 1, z], [.24, .42, .34],
+  put([x - 7.7, h, z - 11], [x, 1, z], [.20, .40, .32],
     { ink: 'hill', size: .07, t: .4 * rand() })
 }
-for (let i = 0; i < 5200; i++) {
+for (let i = 0; i < 6000; i++) {
   const u = rand(), a = rand() * TAU, pod = abs(u - .55) < .07
   const r = pod ? .24 : u < .55 ? .085 : .03
-  put([r * cos(a) - 7.9, 1.6 + 2 * u, r * sin(a) - 11], [cos(a), 0, sin(a)],
+  put([r * cos(a) - 7.7, 1.6 + 2 * u, r * sin(a) - 11], [cos(a), 0, sin(a)],
     pod ? WHITE : BLUE, { ink: 'steel', glow: pod ? 1.2 : .9, t: .3 + .6 * u })
 }
 
-// a bridge with arches, lamps, and people driving home
+// a bridge hung on two fans of cables, and people driving home
 at(1, 2.8)
+const PYLON = 3.7
 for (let x = -16; x < 16; x += .012) {
-  const s = (x / 2.6 % 1 + 1) % 1, arch = .42 + 2.6 * s * (1 - s), t = (x + 16) / 32
-  put([x, .42, -5], [0, 0, 1], STONE, { ink: 'steel', t })
-  put([x, .34, -5], [0, 0, 1], ICE, { ink: 'steel', glow: .5, t })
-  put([x, arch, -5], [0, 1, 1], ICE, { ink: 'steel', glow: .42, t: t + .05 })
-  if (s < .06) put([x, .34 * rand(), -5], [0, 0, 1], STONE, { ink: 'steel', t })
-  if (floor(x * 83) % 26 === 0)
-    for (let y = .42; y < arch; y += .03) put([x, y, -5], [0, 0, 1], STONE, { ink: 'steel', t })
+  const t = abs(x - PYLON) / 20
+  put([x, .40, -5], [0, 0, 1], ICE, { ink: 'steel', glow: .55, t })
+  put([x, .32, -5], [0, 0, 1], STONE, { ink: 'steel', t })
+  if (floor(abs(x) * 83) % 100 < 7)
+    put([x, .30 * rand(), -5], [0, 0, 1], STONE, { ink: 'steel', t })
 }
-for (let i = 0; i < 90; i++) {
+for (let y = 0; y < 2.9; y += .012) for (const s of [-1, 1])
+  put([PYLON + s * .16 * (1 - y / 2.9), y, -5], [0, 0, 1], WHITE,
+    { ink: 'steel', glow: .7, t: .1 })
+for (let i = 1; i <= 11; i++) for (const s of [-1, 1]) for (let k = 0; k < 1; k += .006)
+  put([PYLON + s * i * .42 * k, mix(2.85 - i * .06, .4, k), -5], [0, 0, 1], ICE,
+    { ink: 'steel', glow: .30, size: .02, t: .2 + .04 * i + .2 * k })
+for (let i = 0; i < 110; i++) {
   const home = i % 2 ? 1 : -1
-  put([spread(20), .5, -5 + home * .12], [0, 0, 1], home > 0 ? RED : WHITE,
-    { ink: 'pane', glow: 1.5, size: .07, drive: home * (.7 + .3 * rand()) })
+  put([spread(20), .48, -5 + home * .12], [0, 0, 1], home > 0 ? RED : WHITE,
+    { ink: 'pane', glow: 1.6, size: .07, drive: home * (.7 + .3 * rand()) })
 }
 
 // digits, each one drawn like a pen would draw it
@@ -100,109 +111,99 @@ const arc = (x, y, w, h, a, b) => u => [x + w * cos(mix(a, b, u)), y + h * sin(m
 const line = (x, y, X, Y) => u => [mix(x, X, u), mix(y, Y, u)]
 const PEN = {
   0: [[arc(0, 0, .44, .76, 0, TAU), 1]],
-  1: [[line(-.30, .46, .04, .76), .2], [line(.04, .76, .04, -.76), .8]],
   2: [[arc(0, .32, .42, .44, 2.8, -.72), .46], [line(.32, .03, -.42, -.76), .28],
     [line(-.42, -.76, .46, -.76), .26]],
-  3: [[arc(-.02, .37, .40, .39, 2.5, -1.5), .47], [arc(-.02, -.36, .45, .40, 1.5, -2.6), .53]],
   6: [[arc(.36, -.31, .80, 1.07, 1.75, 3.14), .36], [arc(0, -.31, .44, .45, 0, TAU), .64]],
   7: [[line(-.44, .76, .44, .76), .36], [line(.44, .76, -.14, -.76), .64]],
 }
 const ink = { 0: 'zero', 2: 'two', 6: 'six', 7: 'seven' }
 // where light k of a digit belongs, and how much it faces us
-const write = (digit, k, x, y, size, thick) => {
+const write = (digit, k, x) => {
   let i = 0; while (i < PEN[digit].length - 1 && k > PEN[digit][i][1]) k -= PEN[digit][i++][1]
   const [px, py] = PEN[digit][i][0](k / PEN[digit][i][1]), r = sqrt(rand()), a = rand() * TAU
-  const front = sqrt(1 - r * r), X = px * size + thick * r * cos(a)
-  return [[x + X, y + py * size + thick * r * sin(a), thick * front], .3 + .8 * front]
+  const front = sqrt(1 - r * r), X = 1.9 * px + .25 * r * cos(a)
+  return [[x + X, 5.2 + 1.9 * py + .25 * r * sin(a), .25 * front], .3 + .8 * front]
 }
 
 // thousands of lights leave the river and write the year
-at(2.8, 4.8)
-for (let d = 0; d < 4; d++) for (let i = 0; i < 9000; i++) {
-  const k = i / 9000, x = (d - 1.5) * 2.42, was = '2026'[d], is = '2027'[d]
-  const [a, front] = write(was, k, x, 5.2, 1.9, .25)
-  const [b, turned] = was === is ? [a, front] : write(is, k, x, 5.2, 1.9, .25)
-  const far = (3.63 - a[0]) / 9
-  drone({ pad: [x + spread(.5), .05, 3], a, b, k, inks: [ink[was], ink[is]],
-    shade: [front, turned], t: .14 * d + .5 * k, flip: MIDNIGHT, turn: MIDNIGHT + .5 * far })
+at(2.4, 4.4)
+for (let d = 0; d < 4; d++) for (let i = 0; i < 13000; i++) {
+  const k = i / 13000, x = (d - 1.5) * 2.42, was = '2026'[d], is = '2027'[d]
+  const [a, front] = write(was, k, x), leap = was !== is
+  const [b, turned] = leap ? write(is, k, x) : [a, front]
+  drone({ pad: [x + 4 * sin(9 * k), .05, 2 * cos(7 * k) + spread(3)], a, b, k, leap,
+    inks: [ink[was], ink[is]], shade: [front, turned], t: .12 * d + .5 * k + .1 * rand(),
+    flip: MIDNIGHT, turn: MIDNIGHT + .5 * (3.63 - a[0]) / 9 })
 }
 
-// three, two, one
-const TOP = [0, 9.15, 0]
-for (const n of [3, 2, 1]) {
-  for (let i = 0; i < 5000; i++) {
-    const [p, front] = write(n, i / 5000, TOP[0], TOP[1], 1.05, .15)
-    dial(p, TOP, MIDNIGHT - n, 0, front)
-  }
-  for (let i = 0; i < 2600; i++) {
-    const k = i / 2600, a = TAU / 4 + k * TAU, r = 1.55 + spread(.06)
-    dial([TOP[0] + r * cos(a), TOP[1] + r * sin(a), 0], TOP, MIDNIGHT - n, 1 - k, .7)
-  }
-}
+// the city holds its breath, and one spark crosses the river
+hush(5.9, MIDNIGHT, .16)
+rocket([-6.5, .1, 1], [-1.5, .6, 3], [3.63, 5.1, .4], 6.1, MIDNIGHT, 2.2, 1.1, 900)
 
 // fireworks: a shell is a sphere of stars, slowed by air and pulled down
 const SHELL = {
-  peony: { stars: 260, tail: 6, life: 1.9, drag: 3.4, fall: .5 },
-  chrys: { stars: 190, tail: 20, life: 2.4, drag: 3.0, fall: .6 },
-  crackle: { stars: 280, tail: 4, life: 2.4, drag: 3.2, fall: .5, crackle: true },
-  ring: { stars: 110, tail: 8, life: 1.8, drag: 3.2, fall: .4 },
-  palm: { stars: 24, tail: 34, life: 2.2, drag: 2.4, fall: .9 },
-  willow: { stars: 120, tail: 44, life: 4.4, drag: 1.9, fall: .62, crackle: true },
+  peony: { stars: 300, line: 9, trail: .22, life: 1.9, drag: 3.2, fall: .5 },
+  chrys: { stars: 210, line: 30, trail: .85, life: 2.5, drag: 2.7, fall: .6 },
+  strobe: { stars: 340, line: 5, trail: .12, life: 2.8, drag: 3.0, fall: .5, glitter: true },
+  ring: { stars: 130, line: 12, trail: .25, life: 1.9, drag: 3.0, fall: .4 },
+  palm: { stars: 26, line: 90, trail: .95, life: 2.6, drag: 2.1, fall: .9 },
+  willow: { stars: 150, line: 60, trail: .97, life: 5.4, drag: 1.7, fall: .95, glitter: true },
 }
 const fire = (kind, t, x, y, size, from, to = from) => {
-  const { stars, tail, ...o } = SHELL[kind], z = -2.5 - 3 * rand(), lean = rand() * 2
-  if (t > MIDNIGHT + 1) rocket([x * .7, 0, z], [x, y, z], t - 1.1, t)
+  const { stars, line, ...o } = SHELL[kind], z = -2.5 - 3 * rand(), lean = rand() * 2
+  if (t > MIDNIGHT + 1) rocket([x * .6, 0, z], [x * .7, y * .6, z], [x, y, z], t - 1.1, t)
   flash([x, y, z], t, from, size / 3)
   for (let i = 0; i < stars; i++) {
-    const h = kind === 'ring' ? 0 : 1 - 2 * (i + .5) / stars, r = sqrt(1 - h * h), a = i * GOLDEN
-    const push = size * (kind === 'ring' ? 1 : .86 + .16 * rand()), phase = rand(), s = r * sin(a)
+    const h = kind === 'ring' ? 0 : 1 - 2 * (i + rand()) / stars, r = sqrt(1 - h * h)
+    const a = i * GOLDEN + .3 * rand(), push = size * (kind === 'ring' ? 1 : .84 + .2 * rand())
+    const s = r * sin(a), phase = rand()
     const v = [r * cos(a), h * cos(lean) + s * sin(lean), s * cos(lean) - h * sin(lean)]
-    for (let j = 0; j < tail; j++)
-      star([x, y, z], v.map(q => q * push), { ...o, t, from, to, phase, lag: j * .026 })
+    for (let j = 0; j < line; j++)
+      star([x, y, z], v.map(q => q * push), { ...o, t, from, to, phase, q: j / line })
   }
 }
 
-// midnight
-fire('chrys', 10.0, 0, 9.2, 4.6, WHITE, GOLD)
-fire('peony', 10.2, -4.4, 8.4, 3.2, RED, ROSE)
-fire('peony', 10.4, 4.4, 8.4, 3.2, BLUE, ICE)
-for (let i = 0; i < 270; i++) {
-  const x = mix(-7.5, 7.5, i % 15 / 14), p = [x, .5, -5], a = spread(.2) + x * .05
-  const up = 2 + 2.6 * rand()
-  const o = { t: 10 + abs(x) * .05, from: AMBER, to: GOLD, life: 1.6, drag: 1.8, fall: 1.1 }
-  const v = [up * sin(a), up * cos(a), spread(.5)], phase = rand()
-  for (let j = 0; j < 12; j++) star(p, v, { ...o, phase, lag: j * .024 })
+// midnight: the spark hits the 6, and the bridge answers with a wall of gold
+flash([3.63, 5.1, 1], MIDNIGHT, WHITE, 3.4)
+fire('chrys', 8.0, 3.63, 5.1, 5.2, WHITE, GOLD)
+fire('ring', 8.2, 3.63, 5.1, 7.5, AMBER, GOLD)
+for (let i = 0; i < 520; i++) {
+  const x = mix(-7.6, 7.6, i % 40 / 39), a = spread(.3) + x * .03, up = 1.4 + 4.4 * rand()
+  const t = 8.3 + abs(x - 3.6) * .05 + .7 * rand()
+  const o = { t, from: AMBER, to: GOLD, life: 2.1, drag: 1.6, fall: 1.5 }
+  const v = [up * sin(a), up * cos(a), spread(.4)], phase = rand()
+  for (let j = 0; j < 20; j++) star([x, .5, -5], v, { ...o, phase, trail: .45, q: j / 20 })
 }
-fire('palm', 11.0, -2.6, 10.2, 3.6, GOLD)
-fire('crackle', 11.3, 3.0, 9.6, 3.4, MINT, WHITE)
-fire('ring', 11.7, -4.6, 9.0, 2.4, ROSE)
-fire('peony', 11.9, -4.6, 9.0, 1.4, WHITE, VIOLET)
-fire('peony', 12.1, 4.9, 7.6, 2.2, GOLD, RED)
-fire('chrys', 12.4, .8, 10.3, 4.2, VIOLET, ROSE)
-fire('peony', 12.7, 4.7, 8.6, 3.0, RED, GOLD)
-fire('crackle', 12.9, -1.8, 8.0, 2.2, ICE, WHITE)
-fire('palm', 13.1, -4.2, 9.8, 3.4, WHITE, MINT)
-fire('crackle', 13.4, -.6, 9.8, 3.8, BLUE, WHITE)
-fire('peony', 13.6, -5.0, 7.8, 2.2, GOLD, ROSE)
-fire('ring', 13.8, 3.6, 10.2, 2.6, MINT)
-fire('peony', 14.0, 3.6, 10.2, 1.5, RED, ROSE)
-fire('chrys', 14.2, -3.4, 9.0, 3.9, ROSE, GOLD)
-fire('palm', 14.4, 4.8, 8.8, 3.0, GOLD)
-fire('peony', 14.6, 1.6, 9.2, 3.4, ICE, BLUE)
-fire('crackle', 15.0, 4.6, 9.4, 3.3, GOLD, RED)
-fire('ring', 15.2, -4.6, 9.8, 2.6, VIOLET)
-fire('peony', 15.4, -1.2, 10.4, 3.6, MINT, BLUE)
+fire('chrys', 8.9, -2, 9.3, 5.0, RED, GOLD)
+fire('peony', 9.3, 1.2, 10.2, 4.1, BLUE, ICE)
+fire('palm', 9.7, -2.2, 10.4, 4.8, GOLD)
+fire('strobe', 10.0, 2.6, 9.4, 4.3, MINT, WHITE)
+fire('chrys', 10.4, -0.6, 10.6, 5.5, VIOLET, ROSE)
+fire('ring', 10.8, 3.7, 10.4, 3.2, ROSE)
+fire('peony', 11.0, 4.2, 10.4, 1.9, WHITE, AMBER)
+fire('peony', 11.4, -3.1, 8.9, 3.8, MINT, BLUE)
+fire('palm', 11.8, 2, 10.8, 5.0, WHITE, AMBER)
+fire('strobe', 12.1, -1.8, 9.8, 4.8, GOLD, WHITE)
+fire('chrys', 12.5, 2.2, 9.2, 4.8, BLUE, VIOLET)
+fire('ring', 12.8, -3.5, 10.6, 3.4, GOLD)
+fire('peony', 13.0, -4.2, 10.6, 2.1, RED, ROSE)
+fire('chrys', 13.3, 0.4, 10.8, 5.7, ROSE, GOLD)
+fire('peony', 13.6, 3.5, 10.8, 3.4, RED, AMBER)
+fire('strobe', 13.8, -2.6, 9.2, 4.3, ICE, WHITE)
+fire('peony', 14.1, 2.2, 9.2, 3.6, MINT, ICE)
+fire('chrys', 14.4, -2, 11.2, 5.0, VIOLET, BLUE)
 
 // and one last golden rain over the whole city
-const RAIN = [[15.9, 0, 10], [16.2, -4, 9.2], [16.2, 4, 9.2], [16.6, -2, 11], [16.6, 2, 11]]
-for (const [t, x, y] of RAIN) fire('willow', t, x, y, 5, AMBER, GOLD)
-say('happy new year', 17.2, 1.2)
+const RAIN = [[15.0, 0, 10], [15.3, -4, 9.6], [15.3, 4, 9.6], [15.7, -2, 11], [15.7, 2, 11],
+  [16.6, -3.2, 9], [16.6, 3.2, 9], [17.2, 0, 11]]
+for (const [t, x, y] of RAIN) fire('willow', t, x, y, 5.6, AMBER, GOLD)
+say('happy new year', 16.6, 1.2)
 
 film([
   // second, angle, away, height, looking at
-  [0, -34, 13, .8, 1.5], [3.4, -11, 16.5, 1.5, 3.2], [6.6, -3, 17.4, 1.9, 4.2],
-  [9.9, 0, 16.4, 1.9, 4.5], [10.7, .5, 18.4, 2.0, 4.8],
-  [15.5, 1.5, 19.0, 2.2, 4.9], [20, 2.5, 18.3, 2.4, 4.6],
+  [0, -32, 12.5, .8, 1.4], [2.8, -12, 16, 1.4, 3.1], [5.4, -4, 17.4, 1.8, 4.3],
+  [7.9, -1, 15.4, 1.8, 4.6], [8.7, 0, 18.4, 2.0, 5.0],
+  [14.5, 1.5, 19, 2.2, 5.1], [20, 2.5, 17.8, 2.4, 4.7],
 ], [ICE, GOLD])
 </script>
 <script type=module>
@@ -226,23 +227,29 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 // inks: every material has its own alphabet, dark to bright. The year is written with its own digits.
 const INKS = {
-  none: ' ', water: ' ..--~~==~=', hill: ' ..,:^^', wall: ' ..::--=+', pane: ' .:oO088@', steel: ' .:-=+*#',
-  zero: ' .:000000000', two: ' .:222222222', six: ' .:666666666', seven: ' .:777777777', dial: ' .:+*##%@@', word: ' .:+*##%@@',
-  ember: " ..'`:,", spark: " .'`:+**o%#@", ripple: ' .--~~==~',
+  none: ' ', hill: ' ..,:^^', wall: ' ..::--=+', pane: ' .:oO088@', steel: ' .:-=+*#',
+  zero: ' .:000000000', two: ' .:222222222', six: ' .:666666666', seven: ' .:777777777', 
+  ember: " ..'`:,", spark: " .'`,:;+*o#%@", ripple: ' ..--~~==~=',
 }
 const INK = Object.fromEntries(Object.keys(INKS).map((k, i) => [k, i]))
-const STATIC = 0, CAR = 1, DRONE = 2, DIAL = 3, STAR = 4, ROCKET = 5
+const STATIC = 0, CAR = 1, DRONE = 2, STAR = 3, ROCKET = 4
 
-const STRIDE = 20, MAX = 900000, cloud = new Float32Array(MAX * STRIDE), births = []
-let count = 0, T0 = 0, T1 = 1
-const point = (kind, ink, a, b, c, d, phase, y = 0, z = 0) => { if (count >= MAX) return; cloud.set([...a, ...b, ...c, ...d, INK[ink] + 32 * kind, phase, y, z], count++ * STRIDE); births.push(b[3]) }
+const STRIDE = 20, births = []
+// two clouds: things you can stand in front of, and pure light, which adds up where it overlaps
+const cloud = max => ({ data: new Float32Array(max * STRIDE), n: 0, max, born: [], dies: [] })
+const solid = cloud(620000), light = cloud(700000)
+let T0 = 0, T1 = 1
+const point = (to, kind, ink, a, b, c, d, phase, y = 0, z = 0, born = b[3], dies = 1e9) => {
+  if (to.n >= to.max) throw Error('too many points')
+  to.data.set([...a, ...b, ...c, ...d, INK[ink] + 32 * kind, phase, y, z], to.n++ * STRIDE); to.born.push(born); to.dies.push(dies); births.push(b[3])
+}
 // at(a, b): what is placed after this line appears between second a and second b
 const at = (a, b) => { T0 = a; T1 = b }
 const when = t => mix(T0, T1, t ?? rand()), SKYLIGHT = unit([-.5, .6, .62])
 // put: one point = position, surface normal, colour
 const put = (p, n, c, o = {}) => {
   const m = unit(n), k = o.glow ? .05 : .15 + .08 * m[1] + .24 * max(0, m[0] * SKYLIGHT[0] + m[1] * SKYLIGHT[1] + m[2] * SKYLIGHT[2]), g = o.glow ?? 0, t = when(o.t)
-  point(o.drive ? CAR : STATIC, o.ink ?? 'wall', [...p, o.size ?? .05], [c[0] * k * .8, c[1] * k * .95, c[2] * k * 1.25, t], [c[0] * g, c[1] * g, c[2] * g, t + (o.late ?? 0)], [o.drive ?? 0, o.twinkle ?? 0, 0, 0], rand())
+  point(o.ink === 'spark' ? light : solid, o.drive ? CAR : STATIC, o.ink ?? 'wall', [...p, o.size ?? .05], [c[0] * k * .8, c[1] * k * .95, c[2] * k * 1.25, t], [c[0] * g, c[1] * g, c[2] * g, t + (o.late ?? 0)], [o.drive ?? 0, o.twinkle ?? 0, 0, 0], rand())
 }
 // panel: a flat sheet from corner o along u and v; paint(a, b) returns [colour, options]
 const panel = (o, u, v, paint, gap = .04) => {
@@ -252,16 +259,23 @@ const panel = (o, u, v, paint, gap = .04) => {
     if (r) put([o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b], n, r[0], { size: gap * 1.4, ...r[1] })
   }
 }
-// drone: a light that waits on the river, flies to place a at second t, and moves on to place b at second flip
-const drone = ({ pad, a, b, k, inks, shade, t, flip, turn }) => point(DRONE, inks[0], [...pad, .058], [...a, when(t)], [...b, flip], [...shade, 1.25, turn], k, INK[inks[0]], INK[inks[1]])
-// dial: a light of the countdown, on for one second; sweep hides it when that part of the second has passed
-const dial = (p, center, t, sweep = 0, shade = 1) => point(DIAL, 'dial', [...p, .058], [shade, shade, shade, t], [p[0] - center[0], p[1] - center[1], spread(1), t + 1], [sweep, ...center], rand())
-// star: one burning piece of a shell; lag > 0 is its tail, seen that much later
-const star = (p, v, o) => point(STAR, 'spark', [...p, .03], [...o.from, o.t], [...o.to, o.life], [...v, o.lag], o.phase, o.fall, floor(o.drag * 10) + (o.crackle ? .5 : 0))
-const rocket = (p, q, t, burst) => { for (let i = 0; i < 70; i++) point(ROCKET, 'spark', [...p, .03], [1, .72, .38, t], [0, 0, 0, burst], [...q, i ? .55 * rand() ** 1.6 : 0], rand()) }
+// drone: a light that lifts off the river, flies to its place a at second t, and at second flip is thrown out and lands at b
+const drone = ({ pad, a, b, k, inks, shade, t, flip, turn, leap }) => {
+  const T = when(t), far = leap ? flip + 2.2 : T + 2.2, ph = rand()
+  for (const [to, lag] of [[solid, 0], [light, 0], [light, .03], [light, .06], [light, .10]])
+    point(to, DRONE, inks[0], [...pad, lag], [...a, T], [...b, leap ? flip : 1e6], [...shade, k, turn], ph, INK[inks[0]], INK[inks[1]], T - 1, to === light ? far : 1e9)
+}
+// star: one burning piece of a shell; q = 0 is its head, up to 1 the end of the line it leaves behind
+const star = (p, v, o) => point(light, STAR, 'spark', [...p, o.trail ?? .3], [...o.from, o.t], [...o.to, o.life], [...v, o.q ?? 0], o.phase ?? rand(), o.fall, floor(o.drag * 10) + (o.glitter ? .5 : 0), o.t, o.t + o.life * 1.2)
+// rocket: a spark that climbs from p past c to q and gets there at second b
+const rocket = (p, c, q, a, b, bright = 1, tail = .5, n = 90) => { for (let i = 0; i < n; i++) point(light, ROCKET, 'spark', [...p, bright], [1, .62, .26, a], [...c, b], [...q, i ? tail * (i / n) ** 1.5 : 0], rand(), 0, 0, a, b + tail) }
 const flashes = []
 const flash = (p, t, color, power) => flashes.push({ p, t, color, power })
-let camera, tint
+let camera, tint, still = [1e9, 1e9, 1], water = [.1, .17, .36]
+// hush: between second a and second b the city turns its lights down
+const hush = (a, b, level) => { still = [a, b, level] }
+// river: from the shore down, the picture is folded over and broken up by the waves
+const river = c => { water = c }
 const said = []
 // say: words typed out under the year, one letter after another
 const say = (words, t, seconds) => said.push({ words, t, seconds })
@@ -272,12 +286,13 @@ const spline = (t, keys) => {
   const a = keys[max(0, i - 1)], b = keys[i], c = keys[i + 1], d = keys[min(keys.length - 1, i + 2)], h = c[0] - b[0], s = (u - b[0]) / h, s2 = s * s, s3 = s2 * s
   return b.map((p, k) => { const m = i ? (c[k] - a[k]) / (c[0] - a[0]) * h : c[k] - p, n = (d[k] - b[k]) / (d[0] - b[0]) * h; return (2 * s3 - 3 * s2 + 1) * p + (s3 - 2 * s2 + s) * m + (3 * s2 - 2 * s3) * c[k] + (s3 - s2) * n })
 }
+const sm = x => { x = clamp(x); return x * x * (3 - 2 * x) }
 const glide = (t, keys) => { const [, angle, away, height, look] = spline(t, keys), a = angle * PI / 180; return { eye: [away * sin(a), height, away * cos(a)], look: [0, look, 0] } }
 
 // ---------------------------------------------------------------- points -> small image -> letters -> glow
 const VERT = `#version 300 es
 layout(location=0) in vec4 aPos; layout(location=1) in vec4 aBase; layout(location=2) in vec4 aWarm; layout(location=3) in vec4 aTree; layout(location=4) in vec4 aMeta;
-uniform mat4 uView, uProj; uniform float uT, uPx, uMirror; uniform vec4 uFlash[8]; uniform vec3 uFlashC[8], uIce, uGold; out vec4 vCol;
+uniform mat4 uView, uProj; uniform float uT, uPx, uLight, uHush; uniform vec4 uFlash[8]; uniform vec3 uFlashC[8], uIce, uGold; out vec4 vCol;
 float ease(float x){ x = clamp(x,0.,1.); return x*x*(3.-2.*x); }
 float rnd(float x){ return fract(sin(x*91.7)*43758.5); }
 void main(){
@@ -286,44 +301,50 @@ void main(){
     if (kind == ${CAR}) { p.x = mod(p.x + aTree.x*uT + 16., 32.) - 16.; }
     vec3 fl = vec3(0.); for (int i=0;i<8;i++) { vec3 d = uFlash[i].xyz - p; fl += uFlashC[i]*uFlash[i].w/(1. + .035*dot(d,d)); }
     float on = smoothstep(0., .35, uT - aWarm.w)*(1. - aTree.y*(.5 + .5*sin(uT*(1.+3.*phase) + phase*60.)));
-    c = aBase.rgb*(1. + 2.6*fl) + aWarm.rgb*on; if (ink != ${INK.water} && ink != ${INK.spark}) c += vec3(.5,.7,1.)*exp(-max(age,0.)*6.)*.5*step(0., aBase.w);
-    float d = length(p - vec3(0.,2.,17.)); if (ink == ${INK.hill}) c = mix(c, vec3(.03,.05,.11), .45);
-    if (ink == ${INK.water}) { p.y += .02*sin(p.x*3.+uT*1.6+p.z*2.); c *= .5 + .8*pow(.5+.5*sin(p.x*1.3 + p.z*2.6 + uT*1.1 + sin(p.z*1.1-uT*.7)*1.5), 3.); c += fl*.10*(.4 + aMeta.y); }
+    c = aBase.rgb*(1. + 1.7*fl) + aWarm.rgb*on*(ink == ${INK.spark} ? 1. : mix(uHush, 1., .35*rnd(phase*17.)*step(uHush, 1.)));
+    if (ink != ${INK.spark}) c += vec3(.5,.7,1.)*exp(-max(age,0.)*6.)*.5*step(0., aBase.w);
+    if (ink == ${INK.hill}) c = mix(c, vec3(.03,.05,.11)*(1. + fl), .45);
   }
   else if (kind == ${DRONE}) {
-    vec3 A = aBase.xyz, B = aWarm.xyz; bool still = distance(A, B) < .001; float e = ease(age/aTree.z), few = rnd(phase*3.7);
-    hide = uT < aBase.w - 1.; float a = phase*34. + e*7., m = clamp((uT - aWarm.w)/(.55 + .5*phase), 0., 1.);
-    bool air = e < .985; p = mix(p, A, pow(e, 1.25)) + vec3(cos(a), .25*sin(a*2.), sin(a))*sin(3.1416*e)*(.55 + .15*few);
-    if (m > 0. && !still) { vec3 away = normalize(vec3(A.xy - vec2(3.63, 5.1), 0.) + (vec3(rnd(phase*5.), rnd(phase*9.), rnd(phase*13.)) - .5)*2.6); float back = ease((m - .25)/.75); p = mix(A + away*(1. - exp(-m*5.))*(.8 + 2.*few), B, back); air = m < .985; }
-    if (air && few > .2) hide = true;
-    float hov = smoothstep(.9, 1., e); p.y += .05*sin(uT*1.1 + p.x*.5)*hov; p.z += .04*sin(uT*.9 + p.x)*hov;
-    float w = uT - aTree.w, gold = smoothstep(0., .3, w), beat = uT > 6.95 && uT < 10. ? exp(-fract(uT)*4.5)*.6 : 0., shade = m > .5 ? aTree.y : aTree.x;
-    c = air ? (m > 0. ? uGold*1.35 + vec3(.8,.6,.4)*exp(-m*7.) : uIce*(.35 + 1.1*e)) : mix(uIce*(.70 + beat), uGold*(1.25 + .06*sin(uT*3. + p.x*2.)), gold)*shade + vec3(1.,.90,.72)*step(0.,w)*exp(-max(w,0.)*3.4)*1.4;
-    c *= .92 + .16*rnd(phase*7. + floor(uT*7.+phase*5.)); if (e <= 0.) c = uIce*.4*smoothstep(-1., -.2, age);
-    ink = air ? ${INK.spark} : m > .5 ? int(aMeta.w+.5) : int(aMeta.z+.5); if (air) size *= .5;
-  }
-  else if (kind == ${DIAL}) {
-    float gone = max(uT - aWarm.w, 0.); vec3 mid = aTree.yzw; hide = age < 0. || gone > .1 || (aTree.x > 0. && aTree.x < age);
-    p = mid + (p - mid)*(1. + .55*exp(-max(age,0.)*11.)) + aWarm.xyz*gone*2.6;
-    c = mix(uGold, vec3(1.,.95,.85), .35)*aBase.r*(1.05 + 1.1*exp(-max(age,0.)*6.))*(1. - gone/.1); if (gone > 0.) ink = ${INK.spark};
+    float lag = aPos.w, now = uT - lag, order = aTree.z; vec3 A = aBase.xyz, B = aWarm.xyz; float few = rnd(phase*3.7), few2 = rnd(phase*8.3), took = 1.5 + .35*phase, e = clamp((now - aBase.w)/took, 0., 1.), k = ease(e), flown = now - aWarm.w, home = .62 + .62*order + .12*phase;
+    size = .058; hide = uT < aBase.w - 1.; bool air = e < 1.;
+    // the way up: lights of the same stroke fly together, as a ribbon that winds itself into the digit
+    float a = order*11. + A.x*.5 + k*5.2 + (few - .5)*1.1, r = (.55 + .45*sin(order*19. + A.x)) + (few2 - .5)*.5, open = sin(3.1416*pow(k,.75))*(1. - .5*k);
+    p = mix(p, A, k*k*(1.6 - .6*k)) + vec3(cos(a)*2.3, .7*sin(a*1.3) + .25*(few - .5), sin(a)*2.)*open*r;
+    c = uIce*(few2 > .95 ? 1.5 : .06 + .05*k)*(.6 + .4*sin(uT*9. + phase*80.));
+    if (flown > 0.) {
+      // midnight: thrown out from the middle of the 6, slowed by the air, then called back stroke by stroke
+      float back = ease((flown - home + .5)/.5), th = 1.1*flown*(few2 - .35); vec3 mid = vec3(3.63, 5.15, 0.);
+      vec3 out3 = normalize(vec3((A.xy - mid.xy)*.7, 0.) + (vec3(few, few2, rnd(phase*13.)) - .5)*2.6)*(1.2 + 3.6*few*few); vec3 r3 = A + out3*(1. - exp(-flown*4.2)) - mid; r3.xz = mat2(cos(th), sin(th), -sin(th), cos(th))*r3.xz; r3.y -= .35*flown*flown;
+      p = mix(mid + r3, B, back); air = flown < home;
+      c = (uGold*.9 + vec3(1.,.8,.55)*.8*exp(-flown*5.))*(few2 > .93 ? 1.8*rnd(phase*7. + floor(uT*20.)) : .045 + .10*back);
+    }
+    if (uLight > .5) { if (!air) hide = true; c *= exp(-lag*11.); size = few2 > .9 ? .05 : .03; ink = ${INK.spark}; if (e <= 0.) c = uIce*(few2 > .94 ? .6 : .018)*smoothstep(-1., 0., age)*step(lag, 0.); }
+    else {
+      hide = air; float w = uT - aTree.w, gold = smoothstep(0., .3, w), shade = flown > 0. ? aTree.y : aTree.x, land = flown > 0. ? flown - home : now - aBase.w - took;
+      p.y += .04*sin(uT*1.1 + p.x*.5); float band = p.x*.8 + p.y*.45 - (uT - aTree.w)*3.2, shine = exp(-pow(mod(band + 5., 13.) - 6.5, 2.)*5.)*gold;
+      c = mix(uIce*(.62 + .2*(1. - uHush)), uGold*(1.12 + .06*sin(uT*3. + p.x*2.)), gold)*shade + vec3(1.,.80,.5)*shine*shade*.55
+        + vec3(1.,.90,.72)*step(0.,w)*exp(-max(w,0.)*3.)*1.6 + (gold > .5 ? uGold : uIce)*exp(-max(land,0.)*5.)*.9;
+      c *= .9 + .2*rnd(phase*7. + floor(uT*7.+phase*5.)); ink = flown > 0. ? int(aMeta.w+.5) : int(aMeta.z+.5);
+    }
   }
   else if (kind == ${STAR}) {
-    float lag = aTree.w, tau = age - lag, life = aWarm.w*(.72 + .45*phase), k = floor(aMeta.w)*.1, crackle = fract(aMeta.w)*2., f = 1. - tau/life; hide = tau < 0. || f < 0.;
-    float s = 1. - exp(-k*max(tau,0.)); p += aTree.xyz*s; p.y -= aMeta.z*(max(tau,0.) - s/k)/k*1.6;
-    c = mix(aBase.rgb, aWarm.rgb, smoothstep(.22, .6, 1.-f)); c = c*2.3*pow(max(f,0.), .9) + aBase.rgb*exp(-max(tau,0.)*7.)*1.2;
-    c *= lag > 0. ? .42*exp(-lag*1.9) : 1.; if (crackle > .5 && f < .5) c *= rnd(phase*13. + floor(uT*16. + phase*9.)) > .6 ? 2.4 : .12;
-    size *= lag > 0. ? .8 : 1.5; if (lag > 0. && f < .55) ink = ${INK.ember};
+    // drag: the way covered is 1 - exp(-k t). The line behind is spread evenly along that way, so it never breaks into dots
+    float q = aTree.w, life = aWarm.w*(.7 + .5*phase), k = floor(aMeta.w)*.1, glit = fract(aMeta.w)*2., sh = 1. - exp(-k*max(age,0.)), s = sh*(1. - q*aPos.w), tau = -log(max(1. - s, 1e-4))/k, lag, f = 1. - age/life;
+    if (aPos.w > .96 && rnd(q*77.) > .4) { tau = max(age - q*1.5, 0.); s = 1. - exp(-k*tau); }  // a willow also draws its slow fall
+    lag = age - tau;
+    hide = age < 0. || f < 0.; p += aTree.xyz*s; p.y -= aMeta.z*(tau - s/k)/k*1.6; p.x += .10*lag*lag*sin(phase*40.); p.y -= .16*lag*lag;
+    float u = 1. - f; c = mix(aBase.rgb, aWarm.rgb, smoothstep(.25, .6, u)); c = c*(q > 0. ? .85 : 3.2)*pow(max(f,0.), 1.05) + vec3(1.,.82,.6)*exp(-age*9.)*.3;
+    c *= q > 0. ? exp(-lag*(.4 + 4.6/aWarm.w)) : 1.; c = mix(c, vec3(dot(c,vec3(.4)))*vec3(1.,.42,.12), .55*smoothstep(.5,1.,u)*step(.001,q));
+    if (glit > .5 && u > .32) c *= rnd(phase*13. + q*31. + floor(uT*18. + phase*9.)) > .72 ? 3.2 : .22;
+    size = q > 0. ? .028 : .036;
   }
   else {
-    float lag = aTree.w, u = (uT - lag - aBase.w)/(aWarm.w - aBase.w), e = 1. - pow(1. - clamp(u,0.,1.), 1.9); hide = u < 0. || u > 1.;
-    p = mix(p, aTree.xyz, e); p.x += (phase-.5)*lag*.5 + .05*sin(u*22.)*(1.-u); p.y -= lag*lag*.9; c = aBase.rgb*(lag > 0. ? 1.1*exp(-lag*5.) : 2.4);
+    float lag = aTree.w, u = (uT - lag - aBase.w)/(aWarm.w - aBase.w), e = 1. - pow(1. - clamp(u,0.,1.), 1.45), fall = max(uT - aWarm.w, 0.); hide = u < 0. || u > 1.; vec3 q0 = p, m1 = aWarm.xyz, q1 = aTree.xyz;
+    p = mix(mix(q0, m1, e), mix(m1, q1, e), e); float w = lag*aPos.w; p += (vec3(rnd(phase*3.), rnd(phase*5.), rnd(phase*7.)) - .5)*w*.7; p.y -= lag*lag*1.1;
+    c = aBase.rgb*aPos.w*(lag > 0. ? .9*exp(-lag*3.4)*(rnd(phase*9. + floor(uT*22.)) > .35 ? 1.3 : .3) : 3.2)*exp(-fall*6.); size = lag > 0. ? .03 : .05 + .04*aPos.w;
   }
-  if (uMirror > .5) {
-    if (ink == ${INK.water} || p.y < 0. || (kind == ${STATIC} && ink == ${INK.spark})) hide = true;
-    float h = p.y; p.y = -(min(h,2.)*.62 + max(h-2.,0.)*.27)*(1. + .04*sin(h*9. + uT*2.3 + p.x)) ; p.x += (.03 + .035*h)*sin(h*5.5 - uT*2.4 + p.z*1.7) + .02*h*sin(h*17. + uT*3.1);
-    c *= 1.05*exp(-h*.045); ink = ink >= ${INK.ember} ? ${INK.ripple} : ${INK.water}; size *= 1.25;
-  }
-  vec4 v = uView * vec4(p,1.); float d = -v.z; gl_Position = uProj * v; gl_PointSize = clamp(size*uPx/d, 1., 30.);
+  vec4 v = uView * vec4(p,1.); float d = -v.z; gl_Position = uProj * v; gl_PointSize = clamp(size*uPx/d, 1., uLight > .5 ? 2. : 30.);
   if (hide || d < .5) { gl_Position = vec4(2.,2.,2.,1.); gl_PointSize = 0.; }
   vCol = vec4(c, float(ink));
 }`
@@ -333,35 +354,62 @@ const QUAD = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2.-1.,0.,1.); }`
 // one texel per letter: average six samples, then choose the letter whose shape or weight fits best
 const CELL = `#version 300 es
-precision highp float; precision highp int; uniform sampler2D uScene, uRamp, uShape; uniform int uShapes; uniform float uT; out vec4 o;
+precision highp float; precision highp int; uniform sampler2D uScene, uLit, uRamp, uShape; uniform int uShapes; uniform float uT; uniform vec2 uSize; uniform vec4 uGlow[8]; uniform vec3 uFlashC[8]; out vec4 o;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ return .55*n2(p) + .28*n2(p*2.1+7.) + .17*n2(p*4.3+3.); }
+float fit(float v[6], float hi){ float bd = 1e9, g = 0.; for (int q=0; q<uShapes; q++){ vec4 a = texelFetch(uShape, ivec2(q,0),0), b = texelFetch(uShape, ivec2(q,1),0); float e = 0.; for (int i=0;i<6;i++){ float t = i<4 ? a[i] : b[i-4]; float r = v[i]/hi - t; e += r*r; } if (e<bd){bd=e; g=b.z;} } return g; }
 bool line(int k){ return k==${INK.steel}; }
 void main(){
-  ivec2 g = ivec2(gl_FragCoord.xy), c = g*ivec2(2,3); vec4 s[6]; float n = 0.; vec3 sum = vec3(0.), fleck = vec3(0.); int fk = 0;
-  for (int i=0;i<6;i++){ s[i] = texelFetch(uScene, c + ivec2(i%2, i/2), 0); int k = int(s[i].a+.5);
-    if (k >= ${INK.ember}) { if (dot(s[i].rgb,vec3(1.)) > dot(fleck,vec3(1.))) { fleck = s[i].rgb; fk = k; } } else if (k > 0) { n += 1.; sum += s[i].rgb; } }
+  ivec2 g = ivec2(gl_FragCoord.xy), c = g*ivec2(2,3); vec4 s[6]; float n = 0.; vec3 sum = vec3(0.);
+  for (int i=0;i<6;i++){ s[i] = texelFetch(uScene, c + ivec2(i%2, i/2), 0); if (s[i].a > .5) { n += 1.; sum += s[i].rgb; } }
   int ink = 0; float best = -1.;
-  for (int i=0;i<6;i++){ int k = int(s[i].a+.5); if (k==0||k>=${INK.ember}) continue; float w = 0.; for (int j=0;j<6;j++) if (int(s[j].a+.5)==k) w += .35 + dot(s[j].rgb,vec3(.33)); if (w>best){best=w;ink=k;} }
+  for (int i=0;i<6;i++){ int k = int(s[i].a+.5); if (k==0) continue; float w = 0.; for (int j=0;j<6;j++) if (int(s[j].a+.5)==k) w += .35 + dot(s[j].rgb,vec3(.33)); if (w>best){best=w;ink=k;} }
   vec3 col = n > 0. ? sum/n : vec3(0.); float glyph = 0.; bool shaped = false;
-  if (fk > 0 && dot(fleck,vec3(.33)) > dot(col,vec3(.33))*.9) { col = fleck; ink = fk; n = 6.; }
-  else if (n > 0. && line(ink)) {
-    float hi = 0., lo = 9.; float v[6]; for (int i=0;i<6;i++){ int k = int(s[i].a+.5); v[i] = (k==0||k>=${INK.ember}) ? 0. : max(s[i].r,max(s[i].g,s[i].b)); hi = max(hi,v[i]); lo = min(lo,v[i]); }
-    if (hi > .05 && lo < hi*.42) { shaped = true; float bd = 1e9; for (int q=0; q<uShapes; q++){ vec4 a = texelFetch(uShape, ivec2(q,0),0), b = texelFetch(uShape, ivec2(q,1),0); float e = 0.; for (int i=0;i<6;i++){ float t = i<4 ? a[i] : b[i-4]; float r = v[i]/hi - t; e += r*r; } if (e<bd){bd=e; glyph=b.z;} }
-      vec3 m = vec3(0.); for (int i=0;i<6;i++) if (v[i] >= hi*.42) m = max(m, s[i].rgb); col = m; } }
-  if (ink == ${INK.water} || ink == ${INK.ripple}) col *= .45 + .75*pow(.5 + .5*sin(float(g.y)*2.1 + sin(float(g.x)*.13 + uT*1.3)*1.8 + uT*2.2), 1.5);
+  if (n > 0. && line(ink)) {
+    float hi = 0., lo = 9.; float v[6]; for (int i=0;i<6;i++){ v[i] = s[i].a < .5 ? 0. : max(s[i].r,max(s[i].g,s[i].b)); hi = max(hi,v[i]); lo = min(lo,v[i]); }
+    if (hi > .05 && lo < hi*.42) { shaped = true; glyph = fit(v, hi); vec3 m = vec3(0.); for (int i=0;i<6;i++) if (v[i] >= hi*.42) m = max(m, s[i].rgb); col = m; } }
+  // light adds up. Alone in the sky it is drawn with sparks, and thin lines with strokes that lean the same way
+  vec3 lit = vec3(0.), top = vec3(0.); float l[6], hi = 0., lo = 1e9;
+  for (int i=0;i<6;i++){ vec3 q = texelFetch(uLit, c + ivec2(i%2, i/2), 0).rgb; l[i] = max(q.r,max(q.g,q.b)); lit += q/6.; top = max(top, q); hi = max(hi, l[i]); lo = min(lo, l[i]); }
+  lit = lit*.7 + top*.42;
+  // smoke hangs where the shells went off, and shows in their light
+  vec2 uv = (vec2(g)+.5)/uSize; vec3 smoke = vec3(0.); if (n < 1.) for (int i=0;i<8;i++) { if (uGlow[i].w < .02) continue; vec2 d = (uv - uGlow[i].xy)*vec2(.82,1.); float r = uGlow[i].z*1.25; smoke += uFlashC[i]*uGlow[i].w*exp(-dot(d,d)/(r*r)); }
+  if (n < 1.) smoke *= .15*smoothstep(.40, .78, fbm(uv*vec2(7.,9.) + vec2(uT*.10, -uT*.04)));
+  vec3 air = lit + smoke; float La = max(air.r,max(air.g,air.b)), Ls = max(col.r,max(col.g,col.b));
+  if (n < 1. || La > Ls*1.1) { bool thin = hi > .10 && hi < 1.3 && lo < hi*.30; shaped = thin; if (thin) glyph = fit(l, hi); ink = ${INK.spark}; col = n < 1. ? air : air + col*.5; n = 6.; }
+  else col += lit*.6;
   col = 1. - exp(-col*1.75); float L = max(col.r,max(col.g,col.b));
-  if (!shaped) glyph = n > 0. ? floor(texelFetch(uRamp, ivec2(int(clamp(pow(L,.72)*sqrt(n/6.)*11.99,0.,11.)), ink),0).r*255.+.5) : 0.;
-  o = vec4(L > 0. ? col/L*pow(L,.8) : vec3(0.), glyph);
+  if (!shaped) glyph = n > 0. && L > .02 ? floor(texelFetch(uRamp, ivec2(int(clamp(pow(L,.72)*sqrt(n/6.)*11.99,0.,11.)), ink),0).r*255.+.5) : 0.;
+  o = vec4(L > 0. ? col/L*pow(L,.8) : vec3(0.), glyph + (n > 0. && ink != ${INK.spark} ? 1024. : 0.));
+}`
+// the river: every free letter below the shore looks up at the picture folded over, smeared by the waves
+const WATER = `#version 300 es
+precision highp float; precision highp int; uniform sampler2D uSky, uRamp; uniform float uShore, uT; uniform vec2 uSize; uniform vec3 uTint; out vec4 o;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
+void main(){
+  ivec2 g = ivec2(gl_FragCoord.xy); vec4 s = texelFetch(uSky, g, 0); float d = uShore - float(g.y); bool full = s.a > 1023.; s.a = mod(s.a, 1024.);
+  if (d < 0. || full) { o = s; return; }
+  float near = d/uShore, X = float(g.x), Y = float(g.y);
+  float wave = n2(vec2(X*mix(.10,.045,near) + uT*.35, Y*mix(1.3,.55,near) + uT*1.15)), wave2 = n2(vec2(X*mix(.22,.09,near) - uT*.5, Y*mix(1.7,.8,near) - uT*.9 + 40.));
+  float tilt = wave - .5, far = d/.50; vec3 c = vec3(0.); float w = 0.;
+  for (int i=-4;i<=4;i++) { float k = exp(-float(i*i)*.12), y = uShore + far + (float(i)*.55 + tilt*3.)*(1. + d*.13), x = X + (wave2 - .5)*(1.5 + d*.22) + float(i)*tilt*1.2; if (y < uSize.y) c += texelFetch(uSky, ivec2(clamp(x,0.,uSize.x-1.), clamp(y, uShore, uSize.y-1.)), 0).rgb*k; w += k; }
+  c /= w; c *= .25 + .95*smoothstep(.05, .55, max(c.r,max(c.g,c.b))); float crest = smoothstep(.30, .80, wave*.6 + wave2*.4 + .12*(1.-near));
+  c = c*(.30 + 1.15*crest)*(1. - .35*near) + uTint*(.25 + 1.5*pow(crest, 2.))*(1. - .3*near);
+  float L = max(c.r,max(c.g,c.b)); if (s.r+s.g+s.b > L) { o = s; return; }
+  o = vec4(c, floor(texelFetch(uRamp, ivec2(int(clamp(pow(L,.62)*14.,0.,11.)), ${INK.ripple}),0).r*255.+.5));
 }`
 const BLUR = `#version 300 es
 precision highp float; uniform sampler2D uTex; uniform vec2 uDir; uniform float uR, uFirst; out vec4 o;
-void main(){ vec2 sz = vec2(textureSize(uTex,0)); vec3 a = vec3(0.); float w = 0.; for (float i=-20.;i<=20.;i++){ float k = exp(-i*i/(2.*uR*uR)); vec3 c = texture(uTex,(gl_FragCoord.xy+uDir*i)/sz).rgb; if (uFirst>.5){ float L=max(c.r,max(c.g,c.b)); c *= mix(.35, 1.5, smoothstep(.35,1.,L)); } a += c*k; w += k; } o = vec4(a/w,1.); }`
+void main(){ vec2 sz = vec2(textureSize(uTex,0)); vec3 a = vec3(0.); float w = 0.; for (float i=-24.;i<=24.;i++){ float k = exp(-i*i/(2.*uR*uR)); vec3 c = texture(uTex,(gl_FragCoord.xy+uDir*i)/sz).rgb; if (uFirst>.5){ float L=max(c.r,max(c.g,c.b)); c *= mix(.35, 1.5, smoothstep(.35,1.,L)); } a += c*k; w += k; } o = vec4(a/w,1.); }`
 const FINAL = `#version 300 es
 precision highp float; precision highp int; uniform sampler2D uCells, uAtlas, uNear, uFar; uniform vec2 uCell, uGrid, uHud; uniform float uHorizon; uniform vec4 uGlow[8]; uniform vec3 uFlashC[8]; out vec4 o;
 void main(){
   vec2 px = gl_FragCoord.xy, g = floor(px/uCell), uv = px/(uCell*uGrid); vec4 c = texelFetch(uCells, ivec2(g), 0);
   vec2 l = px - g*uCell; float quiet = 1. - .85*smoothstep(1.15,.75,max(uv.x/uHud.x, uv.y/uHud.y)); c.rgb *= quiet; float ink = texelFetch(uAtlas, ivec2(int(c.a)*int(uCell.x) + int(l.x), int(l.y)), 0).r;
   vec3 sky = mix(vec3(.010,.014,.036), vec3(.050,.050,.098), exp(-abs(uv.y-uHorizon)*5.)); float down = step(uv.y, uHorizon); sky = mix(sky, vec3(.010,.015,.034), .6*down);
-  float asp = uGrid.x*uCell.x/(uGrid.y*uCell.y); for (int i=0;i<8;i++){ vec2 q = uGlow[i].xy; if (down > .5) q.y = uHorizon - (q.y - uHorizon)*.42; vec2 d = (uv - q)*vec2(asp,1.); sky += uFlashC[i]*uGlow[i].w*exp(-dot(d,d)/(uGlow[i].z*uGlow[i].z))*mix(.17,.15,down); }
+  float asp = uGrid.x*uCell.x/(uGrid.y*uCell.y); for (int i=0;i<8;i++){ vec2 q = uGlow[i].xy; if (down > .5) q.y = uHorizon - (q.y - uHorizon)*.5; vec2 d = (uv - q)*vec2(asp,1.); sky += uFlashC[i]*uGlow[i].w*exp(-dot(d,d)/(uGlow[i].z*uGlow[i].z))*mix(.16,.09,down); }
   vec3 near = texture(uNear, uv).rgb*quiet, far = texture(uFar, uv).rgb;
   vec3 col = sky*quiet + near*.20 + far*.36 + c.rgb*.055 + c.rgb*ink*1.18 + near*ink*.18;
   vec2 q = uv - .5; col *= 1. - dot(q,q)*.5; col *= .75 + .25*smoothstep(0.,.08,uv.y);
@@ -378,15 +426,20 @@ const program = (v, f) => {
 const texture = (w, h, int, fmt, type, data, filter = gl.NEAREST) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, int, w, h, 0, fmt, type, data); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t }
 const target = (w, h, filter, depth) => {
   const tex = texture(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null, filter), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
-  if (depth) { const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb) }
+  if (depth) gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth)
   return { tex, fb, w, h }
 }
+// the light layer shares the depth of the solid one, so a tower can stand in front of a burst
+const pair = (w, h) => { const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); return { scene: target(w, h, gl.NEAREST, rb), lit: target(w, h, gl.NEAREST, rb) } }
 const CHARS = [...new Set(Object.values(INKS).join('') + "_/\\|-=^.'`,:;#\"o")], SHAPES = [..." _/\\|-=^.'`,:#\"o"]
-let P, vao, G
+let P, G
 function setup(W, H, cw = 8, ch = 14) {
-  P = { points: program(VERT, FRAG), cell: program(QUAD, CELL), blur: program(QUAD, BLUR), final: program(QUAD, FINAL) }
-  vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, cloud.subarray(0, count * STRIDE), gl.STATIC_DRAW)
-  for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, STRIDE * 4, i * 16) }
+  P = { points: program(VERT, FRAG), cell: program(QUAD, CELL), blur: program(QUAD, BLUR), final: program(QUAD, FINAL), water: program(QUAD, WATER) }
+  for (const c of [solid, light]) {
+    c.vao = gl.createVertexArray(); gl.bindVertexArray(c.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, c.data.subarray(0, c.n * STRIDE), gl.STATIC_DRAW)
+    for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, STRIDE * 4, i * 16) }
+    c.blocks = []; for (let i = 0; i < c.n; i += 1024) { const e = min(c.n, i + 1024); let a = 1e9, b = -1e9; for (let j = i; j < e; j++) { a = min(a, c.born[j]); b = max(b, c.dies[j]) } c.blocks.push([i, e, a, b]) }
+  }
   const cols = Math.ceil(W / cw), rows = Math.ceil(H / ch); canvas.width = cols * cw; canvas.height = rows * ch
   const c = document.createElement('canvas'); c.width = cw * CHARS.length; c.height = ch; const x = c.getContext('2d', { willReadFrequently: true })
   x.fillStyle = '#000'; x.fillRect(0, 0, c.width, ch); x.fillStyle = '#fff'; x.font = `700 ${cw / .6}px JB`; x.textAlign = 'center'
@@ -396,23 +449,32 @@ function setup(W, H, cw = 8, ch = 14) {
   let peak = 0; const vec = SHAPES.map(k => { const g = CHARS.indexOf(k), v = [0, 0, 0, 0, 0, 0]; for (let y = 0; y < ch; y++) for (let i = 0; i < cw; i++) v[min(2, floor(y / ch * 3)) * 2 + (i < cw / 2 ? 0 : 1)] += atlas[y * c.width + g * cw + i]; peak = max(peak, ...v); return v })
   vec.forEach((v, i) => { const s = v.map(q => min(1, q / peak * 1.35)); shape.set(s.slice(0, 4), i * 4); shape.set([s[4], s[5], CHARS.indexOf(SHAPES[i]), 0], (SHAPES.length + i) * 4) })
   const names = Object.keys(INKS), ramp = new Uint8Array(12 * names.length); names.forEach((k, j) => { for (let i = 0; i < 12; i++) ramp[j * 12 + i] = CHARS.indexOf(INKS[k][min(INKS[k].length - 1, floor(i / 12 * INKS[k].length))]) })
-  G = { cw, ch, cols, rows, scene: target(cols * 2, rows * 3, gl.NEAREST, true), cells: target(cols, rows, gl.LINEAR), a: target(cols, rows, gl.LINEAR), near: target(cols, rows, gl.LINEAR), far: target(cols, rows, gl.LINEAR),
+  G = { cw, ch, cols, rows, ...pair(cols * 2, rows * 3), raw: target(cols, rows, gl.NEAREST), cells: target(cols, rows, gl.LINEAR), a: target(cols, rows, gl.LINEAR), near: target(cols, rows, gl.LINEAR), far: target(cols, rows, gl.LINEAR),
     atlas: texture(c.width, ch, gl.R8, gl.RED, gl.UNSIGNED_BYTE, atlas), ramp: texture(12, names.length, gl.R8, gl.RED, gl.UNSIGNED_BYTE, ramp), shape: texture(SHAPES.length, 2, gl.RGBA32F, gl.RGBA, gl.FLOAT, shape) }
-  births.sort((a, b) => a - b); return count
+  births.sort((a, b) => a - b); return births.length
 }
 const pass = (prog, t, tex, set) => { gl.useProgram(prog.p); gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, t ? t.w : canvas.width, t ? t.h : canvas.height); Object.entries(tex).forEach(([k, v], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(prog.u[k], i) }); set?.(prog.u); gl.drawArrays(gl.TRIANGLES, 0, 3) }
 const placed = t => { let a = 0, b = births.length; while (a < b) { const m = (a + b) >> 1; births[m] <= t ? a = m + 1 : b = m } return a }
 function draw(t) {
-  const { eye, look } = camera(t), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], asp = G.cols * G.cw / (G.rows * G.ch), fy = asp / Math.tan(18.25 * PI / 180), f = unit(look.map((v, i) => v - eye[i])), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), N = .3, F = 160
+  const { eye, look } = camera(t), hit = flashes.reduce((a, q) => t < q.t || t > q.t + 1 ? a : a + max(0, q.power - 1.6) * .05 * exp((q.t - t) * 6) * sin((t - q.t) * 55), 0); eye[1] += hit; look[1] += hit * 1.6; look[0] += hit * .8
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], asp = G.cols * G.cw / (G.rows * G.ch), fy = asp / Math.tan(18.25 * PI / 180), f = unit(look.map((v, i) => v - eye[i])), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), N = .3, F = 160
   const view = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1], proj = [fy / asp, 0, 0, 0, 0, fy, 0, 0, 0, 0, (F + N) / (N - F), -1, 0, 0, 2 * F * N / (N - F), 0]
   // the eight strongest bursts light the city, the river and the smoke around them
   const lights = flashes.map(q => { const a = t - q.t; return { ...q, k: a < 0 ? 0 : q.power * min(1, a * 30) * (.8 * exp(-a * 5) + .5 * exp(-a * 1.1)) } }).sort((a, b) => b.k - a.k).slice(0, 8), at4 = new Float32Array(32), rgb = new Float32Array(24), glow = new Float32Array(32)
   lights.forEach((q, i) => { const v = q.p.map((s, j) => s - eye[j]), d = dot(v, f); at4.set([...q.p, q.k], i * 4); rgb.set(q.color, i * 3); glow.set([.5 + .5 * dot(v, r) * fy / asp / d, .5 + .5 * dot(v, u) * fy / d, .15 + .05 * min(2, t - q.t), q.k], i * 4) })
-  gl.bindFramebuffer(gl.FRAMEBUFFER, G.scene.fb); gl.viewport(0, 0, G.scene.w, G.scene.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(P.points.p); gl.bindVertexArray(vao)
-  const q = P.points.u; gl.uniformMatrix4fv(q.uView, false, view); gl.uniformMatrix4fv(q.uProj, false, proj); gl.uniform1f(q.uT, t); gl.uniform1f(q.uPx, fy * G.scene.h / 2); gl.uniform4fv(q.uFlash, at4); gl.uniform3fv(q.uFlashC, rgb); gl.uniform3fv(q.uIce, tint[0]); gl.uniform3fv(q.uGold, tint[1])
-  for (const m of [1, 0]) { gl.uniform1f(q.uMirror, m); gl.drawArrays(gl.POINTS, 0, count) }
-  gl.disable(gl.DEPTH_TEST)
-  pass(P.cell, G.cells, { uScene: G.scene.tex, uRamp: G.ramp, uShape: G.shape }, u => { gl.uniform1i(u.uShapes, SHAPES.length); gl.uniform1f(u.uT, t) })
+  gl.useProgram(P.points.p); const q = P.points.u, dark = t < still[0] ? 1 : t < still[1] ? mix(1, still[2], sm((t - still[0]) / (still[1] - still[0]) * 1.5)) : 1
+  gl.uniformMatrix4fv(q.uView, false, view); gl.uniformMatrix4fv(q.uProj, false, proj); gl.uniform1f(q.uT, t); gl.uniform1f(q.uHush, dark); gl.uniform1f(q.uPx, fy * G.scene.h / 2); gl.uniform4fv(q.uFlash, at4); gl.uniform3fv(q.uFlashC, rgb); gl.uniform3fv(q.uIce, tint[0]); gl.uniform3fv(q.uGold, tint[1])
+  gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.viewport(0, 0, G.scene.w, G.scene.h)
+  for (const [c, to, isLight] of [[solid, G.scene, 0], [light, G.lit, 1]]) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.depthMask(!isLight); gl.clear(gl.COLOR_BUFFER_BIT | (isLight ? 0 : gl.DEPTH_BUFFER_BIT)); if (isLight) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE) }
+    gl.uniform1f(q.uLight, isLight); gl.bindVertexArray(c.vao); let from = -1, to2 = -1
+    for (const [a, b, born, dies] of c.blocks) { if (t < born || t > dies) continue; if (a !== to2) { if (from >= 0) gl.drawArrays(gl.POINTS, from, to2 - from); from = a } to2 = b }
+    if (from >= 0) gl.drawArrays(gl.POINTS, from, to2 - from)
+  }
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST)
+  const shore = (() => { const v = [0 - eye[0], 0 - eye[1], -9.3 - eye[2]]; return (.5 + .5 * dot(v, u) * fy / dot(v, f)) * G.rows })()
+  pass(P.cell, G.raw, { uScene: G.scene.tex, uLit: G.lit.tex, uRamp: G.ramp, uShape: G.shape }, u => { gl.uniform1i(u.uShapes, SHAPES.length); gl.uniform1f(u.uT, t); gl.uniform2f(u.uSize, G.cols, G.rows); gl.uniform4fv(u.uGlow, glow); gl.uniform3fv(u.uFlashC, rgb) })
+  pass(P.water, G.cells, { uSky: G.raw.tex, uRamp: G.ramp }, u => { gl.uniform1f(u.uShore, shore); gl.uniform1f(u.uT, t); gl.uniform2f(u.uSize, G.cols, G.rows); gl.uniform3fv(u.uTint, water) })
   const blur = (src, dst, R, first) => { pass(P.blur, G.a, { uTex: src.tex }, u => { gl.uniform2f(u.uDir, 1, 0); gl.uniform1f(u.uR, R); gl.uniform1f(u.uFirst, first) }); pass(P.blur, dst, { uTex: G.a.tex }, u => { gl.uniform2f(u.uDir, 0, .57); gl.uniform1f(u.uR, R); gl.uniform1f(u.uFirst, 0) }) }
   const k = sqrt(G.cols * G.rows / 12690); blur(G.cells, G.near, 1.3 * k, 1); blur(G.near, G.far, 6.5 * k, 0)
   const horizon = .5 + .5 * fy * -f[1] / hypot(f[0], f[2])
@@ -421,90 +483,101 @@ function draw(t) {
 
 { const { sin, cos, abs, sqrt, floor, round, exp } = Math
 // nathan_2027.js
-// The last ten seconds of 2026 over the Han River, drawn with letters.
+// The last seconds of 2026 over the Han River, drawn with letters.
 
 
-const MIDNIGHT = 10
+const MIDNIGHT = 8
 const ICE = [.62, .82, 1], GOLD = [1, .43, .09], WHITE = [1, .90, .76], WARM = [1, .52, .18]
-const RED = [1, .16, .12], ROSE = [1, .30, .52], MINT = [.22, 1, .58], BLUE = [.26, .46, 1]
-const STONE = [.30, .38, .62], VIOLET = [.66, .34, 1], AMBER = [1, .72, .36]
+const RED = [1, .14, .10], ROSE = [1, .24, .46], MINT = [.16, 1, .52], BLUE = [.20, .42, 1]
+const STONE = [.24, .31, .54], VIOLET = [.60, .28, 1], AMBER = [1, .66, .28]
 
 // a clear night, hills behind the city, a dark river
 at(-2, -1)
-for (let i = 0; i < 900; i++) {
+for (let i = 0; i < 1300; i++) {
   const a = rand() * TAU, y = 4 + 66 * rand()
   put([80 * cos(a), y, 80 * sin(a)], [0, 1, 0], ICE,
-    { ink: 'spark', glow: .08 + .5 * rand() ** 5, twinkle: .6 })
+    { ink: 'spark', glow: .05 + 1.4 * rand() ** 7, twinkle: .7 })
 }
-for (let i = 0; i < 60000; i++) {
-  const x = 90 * (rand() - .5), h = 3.4 * noise(x * .16 + 3, 1) + 1.1 * noise(x * .7, 5)
-  put([x, h * sqrt(rand()), -30], [noise(x * 3, h) - .5, .4, 1], STONE, { ink: 'hill', size: .1 })
+for (let i = 0; i < 70000; i++) {
+  const x = 90 * (rand() - .5), h = 3.6 * noise(x * .16 + 3, 1) + 1.1 * noise(x * .7, 5)
+  put([x, h * sqrt(rand()), -30], [noise(x * 3, h) - .5, .4, 1], STONE,
+    { ink: 'hill', size: .1 })
 }
-for (let i = 0; i < 26000; i++)
-  put([spread(26), 0, 15 - 24 * rand()], [0, 1, 0], [.20, .34, .72], { ink: 'water', size: .04 })
+river([.030, .060, .150])
 
 // the city grows up out of the dark, window by window
-at(-.7, 2.4)
-const block = (x, z, w, h, t, lit) => {
-  const floors = round(h / .36), rooms = round(w / .27)
+at(-.7, 2.2)
+const block = (x, z, w, h, t, lit, y = 0) => {
+  const floors = round(h / .29), rooms = round(w / .21)
   const face = (a, b) => {
     const i = floor(a * rooms), j = floor(b * floors), on = hash(i + x * 7, j + z) < lit
-    const glass = abs(a * rooms - i - .5) < .33 && abs(b * floors - j - .5) < .29
+    const glass = abs(a * rooms - i - .5) < .32 && abs(b * floors - j - .5) < .28
+    const edge = b > 1 - .05 / h ? { glow: .22, t: t + .3 } : { t: t + .3 * b }
     return glass && on
       ? [hash(j, i + x) < .8 ? WARM : ICE,
-        { ink: 'pane', glow: .95, t: t + .3 * b, late: .5 * hash(i, j) }]
-      : [STONE, { t: t + .3 * b }]
+        { ink: 'pane', glow: .5 + .7 * hash(i, j + x), t: t + .3 * b, late: .5 * hash(i, j) }]
+      : [STONE, edge]
   }
-  panel([x - w / 2, 0, z], [w, 0, 0], [0, h, 0], face)
-  panel([x + w / 2, 0, z], [0, 0, -w], [0, h, 0], face)
-  panel([x - w / 2, 0, z - w], [0, 0, w], [0, h, 0], face)
-  if (h > 2.2)
-    put([x, h + .1, z], [0, 1, 0], RED, { ink: 'pane', glow: 1.6, size: .08, t, twinkle: 1 })
+  panel([x - w / 2, y, z], [w, 0, 0], [0, h, 0], face)
+  panel([x + w / 2, y, z], [0, 0, -w], [0, h, 0], face)
+  panel([x - w / 2, y, z - w], [0, 0, w], [0, h, 0], face)
 }
-for (let i = 0; i < 44; i++) {
-  const x = mix(-14, 14, i / 43) + spread(.2), back = i % 2
-  const tall = .5 + .7 * rand() + back * (.7 + .9 * rand())
-  block(x, -9.5 - 2 * back, .75 + .4 * rand(), tall, .7 * hash(i, 3), .4 + .3 * rand())
+const mast = (x, y, z, h, t) => {
+  for (let b = 0; b < h; b += .03)
+    put([x, y + b, z], [0, 0, 1], STONE, { ink: 'steel', glow: .2, t })
+  put([x, y + h, z], [0, 1, 0], RED, { ink: 'pane', glow: 1.8, size: .09, t, twinkle: 1 })
+}
+for (let i = 0; i < 54; i++) {
+  const x = mix(-14, 14, i / 53) + spread(.2), back = i % 2, w = .6 + .45 * rand()
+  const tall = .45 + .7 * rand() + back * (.6 + 1.1 * rand()), t = .7 * hash(i, 3)
+  block(x, -9.5 - 2 * back, w, tall, t, .3 + .35 * rand())
+  if (tall > 1.5) block(x, -9.7 - 2 * back, w * .55, .32, t + .1, .6, tall)
+  if (tall > 1.7) mast(x, tall + .3, -9.9 - 2 * back, .5, t + .2)
 }
 
 // Lotte World Tower on the right, N Seoul Tower on its hill on the left
-at(.4, 2.6)
-for (let i = 0; i < 26000; i++) {
-  const u = rand(), a = rand() * TAU, r = .62 * (1 - .78 * u ** 2.4)
+at(.4, 2.4)
+for (let i = 0; i < 34000; i++) {
+  const u = rand(), a = rand() * TAU, r = .6 * (1 - .78 * u ** 2.4)
   const seam = abs(sin(a / 2 + .4)) < .07
   if (u > .9 && seam) continue
-  const lit = hash(floor(u * 46), floor(a * 7)) < .42
-  put([7.7 + r * cos(a), 4.8 * u, -9 + r * sin(a)], [cos(a), 0, sin(a)],
-    seam || lit ? WHITE : STONE,
-    { ink: lit ? 'pane' : 'steel', glow: seam ? 1.5 : lit ? .62 : 0, t: .7 * u })
+  const lit = hash(floor(u * 54), floor(a * 8)) < .42
+  put([7.5 + r * cos(a), 4.7 * u, -9 + r * sin(a)], [cos(a), 0, sin(a)],
+    seam || lit ? WHITE : ICE,
+    { ink: lit ? 'pane' : 'steel', glow: seam ? 1.5 : lit ? .6 : .16, t: .7 * u })
 }
-for (let i = 0; i < 22000; i++) {
+for (let i = 0; i < 26000; i++) {
   const x = spread(3.4), z = spread(2.4), h = 1.7 * exp(-(x * x + z * z) / 2.4)
-  put([x - 7.9, h, z - 11], [x, 1, z], [.24, .42, .34],
+  put([x - 7.7, h, z - 11], [x, 1, z], [.20, .40, .32],
     { ink: 'hill', size: .07, t: .4 * rand() })
 }
-for (let i = 0; i < 5200; i++) {
+for (let i = 0; i < 6000; i++) {
   const u = rand(), a = rand() * TAU, pod = abs(u - .55) < .07
   const r = pod ? .24 : u < .55 ? .085 : .03
-  put([r * cos(a) - 7.9, 1.6 + 2 * u, r * sin(a) - 11], [cos(a), 0, sin(a)],
+  put([r * cos(a) - 7.7, 1.6 + 2 * u, r * sin(a) - 11], [cos(a), 0, sin(a)],
     pod ? WHITE : BLUE, { ink: 'steel', glow: pod ? 1.2 : .9, t: .3 + .6 * u })
 }
 
-// a bridge with arches, lamps, and people driving home
+// a bridge hung on two fans of cables, and people driving home
 at(1, 2.8)
+const PYLON = 3.7
 for (let x = -16; x < 16; x += .012) {
-  const s = (x / 2.6 % 1 + 1) % 1, arch = .42 + 2.6 * s * (1 - s), t = (x + 16) / 32
-  put([x, .42, -5], [0, 0, 1], STONE, { ink: 'steel', t })
-  put([x, .34, -5], [0, 0, 1], ICE, { ink: 'steel', glow: .5, t })
-  put([x, arch, -5], [0, 1, 1], ICE, { ink: 'steel', glow: .42, t: t + .05 })
-  if (s < .06) put([x, .34 * rand(), -5], [0, 0, 1], STONE, { ink: 'steel', t })
-  if (floor(x * 83) % 26 === 0)
-    for (let y = .42; y < arch; y += .03) put([x, y, -5], [0, 0, 1], STONE, { ink: 'steel', t })
+  const t = abs(x - PYLON) / 20
+  put([x, .40, -5], [0, 0, 1], ICE, { ink: 'steel', glow: .55, t })
+  put([x, .32, -5], [0, 0, 1], STONE, { ink: 'steel', t })
+  if (floor(abs(x) * 83) % 100 < 7)
+    put([x, .30 * rand(), -5], [0, 0, 1], STONE, { ink: 'steel', t })
 }
-for (let i = 0; i < 90; i++) {
+for (let y = 0; y < 2.9; y += .012) for (const s of [-1, 1])
+  put([PYLON + s * .16 * (1 - y / 2.9), y, -5], [0, 0, 1], WHITE,
+    { ink: 'steel', glow: .7, t: .1 })
+for (let i = 1; i <= 11; i++) for (const s of [-1, 1]) for (let k = 0; k < 1; k += .006)
+  put([PYLON + s * i * .42 * k, mix(2.85 - i * .06, .4, k), -5], [0, 0, 1], ICE,
+    { ink: 'steel', glow: .30, size: .02, t: .2 + .04 * i + .2 * k })
+for (let i = 0; i < 110; i++) {
   const home = i % 2 ? 1 : -1
-  put([spread(20), .5, -5 + home * .12], [0, 0, 1], home > 0 ? RED : WHITE,
-    { ink: 'pane', glow: 1.5, size: .07, drive: home * (.7 + .3 * rand()) })
+  put([spread(20), .48, -5 + home * .12], [0, 0, 1], home > 0 ? RED : WHITE,
+    { ink: 'pane', glow: 1.6, size: .07, drive: home * (.7 + .3 * rand()) })
 }
 
 // digits, each one drawn like a pen would draw it
@@ -512,109 +585,99 @@ const arc = (x, y, w, h, a, b) => u => [x + w * cos(mix(a, b, u)), y + h * sin(m
 const line = (x, y, X, Y) => u => [mix(x, X, u), mix(y, Y, u)]
 const PEN = {
   0: [[arc(0, 0, .44, .76, 0, TAU), 1]],
-  1: [[line(-.30, .46, .04, .76), .2], [line(.04, .76, .04, -.76), .8]],
   2: [[arc(0, .32, .42, .44, 2.8, -.72), .46], [line(.32, .03, -.42, -.76), .28],
     [line(-.42, -.76, .46, -.76), .26]],
-  3: [[arc(-.02, .37, .40, .39, 2.5, -1.5), .47], [arc(-.02, -.36, .45, .40, 1.5, -2.6), .53]],
   6: [[arc(.36, -.31, .80, 1.07, 1.75, 3.14), .36], [arc(0, -.31, .44, .45, 0, TAU), .64]],
   7: [[line(-.44, .76, .44, .76), .36], [line(.44, .76, -.14, -.76), .64]],
 }
 const ink = { 0: 'zero', 2: 'two', 6: 'six', 7: 'seven' }
 // where light k of a digit belongs, and how much it faces us
-const write = (digit, k, x, y, size, thick) => {
+const write = (digit, k, x) => {
   let i = 0; while (i < PEN[digit].length - 1 && k > PEN[digit][i][1]) k -= PEN[digit][i++][1]
   const [px, py] = PEN[digit][i][0](k / PEN[digit][i][1]), r = sqrt(rand()), a = rand() * TAU
-  const front = sqrt(1 - r * r), X = px * size + thick * r * cos(a)
-  return [[x + X, y + py * size + thick * r * sin(a), thick * front], .3 + .8 * front]
+  const front = sqrt(1 - r * r), X = 1.9 * px + .25 * r * cos(a)
+  return [[x + X, 5.2 + 1.9 * py + .25 * r * sin(a), .25 * front], .3 + .8 * front]
 }
 
 // thousands of lights leave the river and write the year
-at(2.8, 4.8)
-for (let d = 0; d < 4; d++) for (let i = 0; i < 9000; i++) {
-  const k = i / 9000, x = (d - 1.5) * 2.42, was = '2026'[d], is = '2027'[d]
-  const [a, front] = write(was, k, x, 5.2, 1.9, .25)
-  const [b, turned] = was === is ? [a, front] : write(is, k, x, 5.2, 1.9, .25)
-  const far = (3.63 - a[0]) / 9
-  drone({ pad: [x + spread(.5), .05, 3], a, b, k, inks: [ink[was], ink[is]],
-    shade: [front, turned], t: .14 * d + .5 * k, flip: MIDNIGHT, turn: MIDNIGHT + .5 * far })
+at(2.4, 4.4)
+for (let d = 0; d < 4; d++) for (let i = 0; i < 13000; i++) {
+  const k = i / 13000, x = (d - 1.5) * 2.42, was = '2026'[d], is = '2027'[d]
+  const [a, front] = write(was, k, x), leap = was !== is
+  const [b, turned] = leap ? write(is, k, x) : [a, front]
+  drone({ pad: [x + 4 * sin(9 * k), .05, 2 * cos(7 * k) + spread(3)], a, b, k, leap,
+    inks: [ink[was], ink[is]], shade: [front, turned], t: .12 * d + .5 * k + .1 * rand(),
+    flip: MIDNIGHT, turn: MIDNIGHT + .5 * (3.63 - a[0]) / 9 })
 }
 
-// three, two, one
-const TOP = [0, 9.15, 0]
-for (const n of [3, 2, 1]) {
-  for (let i = 0; i < 5000; i++) {
-    const [p, front] = write(n, i / 5000, TOP[0], TOP[1], 1.05, .15)
-    dial(p, TOP, MIDNIGHT - n, 0, front)
-  }
-  for (let i = 0; i < 2600; i++) {
-    const k = i / 2600, a = TAU / 4 + k * TAU, r = 1.55 + spread(.06)
-    dial([TOP[0] + r * cos(a), TOP[1] + r * sin(a), 0], TOP, MIDNIGHT - n, 1 - k, .7)
-  }
-}
+// the city holds its breath, and one spark crosses the river
+hush(5.9, MIDNIGHT, .16)
+rocket([-6.5, .1, 1], [-1.5, .6, 3], [3.63, 5.1, .4], 6.1, MIDNIGHT, 2.2, 1.1, 900)
 
 // fireworks: a shell is a sphere of stars, slowed by air and pulled down
 const SHELL = {
-  peony: { stars: 260, tail: 6, life: 1.9, drag: 3.4, fall: .5 },
-  chrys: { stars: 190, tail: 20, life: 2.4, drag: 3.0, fall: .6 },
-  crackle: { stars: 280, tail: 4, life: 2.4, drag: 3.2, fall: .5, crackle: true },
-  ring: { stars: 110, tail: 8, life: 1.8, drag: 3.2, fall: .4 },
-  palm: { stars: 24, tail: 34, life: 2.2, drag: 2.4, fall: .9 },
-  willow: { stars: 120, tail: 44, life: 4.4, drag: 1.9, fall: .62, crackle: true },
+  peony: { stars: 300, line: 9, trail: .22, life: 1.9, drag: 3.2, fall: .5 },
+  chrys: { stars: 210, line: 30, trail: .85, life: 2.5, drag: 2.7, fall: .6 },
+  strobe: { stars: 340, line: 5, trail: .12, life: 2.8, drag: 3.0, fall: .5, glitter: true },
+  ring: { stars: 130, line: 12, trail: .25, life: 1.9, drag: 3.0, fall: .4 },
+  palm: { stars: 26, line: 90, trail: .95, life: 2.6, drag: 2.1, fall: .9 },
+  willow: { stars: 150, line: 60, trail: .97, life: 5.4, drag: 1.7, fall: .95, glitter: true },
 }
 const fire = (kind, t, x, y, size, from, to = from) => {
-  const { stars, tail, ...o } = SHELL[kind], z = -2.5 - 3 * rand(), lean = rand() * 2
-  if (t > MIDNIGHT + 1) rocket([x * .7, 0, z], [x, y, z], t - 1.1, t)
+  const { stars, line, ...o } = SHELL[kind], z = -2.5 - 3 * rand(), lean = rand() * 2
+  if (t > MIDNIGHT + 1) rocket([x * .6, 0, z], [x * .7, y * .6, z], [x, y, z], t - 1.1, t)
   flash([x, y, z], t, from, size / 3)
   for (let i = 0; i < stars; i++) {
-    const h = kind === 'ring' ? 0 : 1 - 2 * (i + .5) / stars, r = sqrt(1 - h * h), a = i * GOLDEN
-    const push = size * (kind === 'ring' ? 1 : .86 + .16 * rand()), phase = rand(), s = r * sin(a)
+    const h = kind === 'ring' ? 0 : 1 - 2 * (i + rand()) / stars, r = sqrt(1 - h * h)
+    const a = i * GOLDEN + .3 * rand(), push = size * (kind === 'ring' ? 1 : .84 + .2 * rand())
+    const s = r * sin(a), phase = rand()
     const v = [r * cos(a), h * cos(lean) + s * sin(lean), s * cos(lean) - h * sin(lean)]
-    for (let j = 0; j < tail; j++)
-      star([x, y, z], v.map(q => q * push), { ...o, t, from, to, phase, lag: j * .026 })
+    for (let j = 0; j < line; j++)
+      star([x, y, z], v.map(q => q * push), { ...o, t, from, to, phase, q: j / line })
   }
 }
 
-// midnight
-fire('chrys', 10.0, 0, 9.2, 4.6, WHITE, GOLD)
-fire('peony', 10.2, -4.4, 8.4, 3.2, RED, ROSE)
-fire('peony', 10.4, 4.4, 8.4, 3.2, BLUE, ICE)
-for (let i = 0; i < 270; i++) {
-  const x = mix(-7.5, 7.5, i % 15 / 14), p = [x, .5, -5], a = spread(.2) + x * .05
-  const up = 2 + 2.6 * rand()
-  const o = { t: 10 + abs(x) * .05, from: AMBER, to: GOLD, life: 1.6, drag: 1.8, fall: 1.1 }
-  const v = [up * sin(a), up * cos(a), spread(.5)], phase = rand()
-  for (let j = 0; j < 12; j++) star(p, v, { ...o, phase, lag: j * .024 })
+// midnight: the spark hits the 6, and the bridge answers with a wall of gold
+flash([3.63, 5.1, 1], MIDNIGHT, WHITE, 3.4)
+fire('chrys', 8.0, 3.63, 5.1, 5.2, WHITE, GOLD)
+fire('ring', 8.2, 3.63, 5.1, 7.5, AMBER, GOLD)
+for (let i = 0; i < 520; i++) {
+  const x = mix(-7.6, 7.6, i % 40 / 39), a = spread(.3) + x * .03, up = 1.4 + 4.4 * rand()
+  const t = 8.3 + abs(x - 3.6) * .05 + .7 * rand()
+  const o = { t, from: AMBER, to: GOLD, life: 2.1, drag: 1.6, fall: 1.5 }
+  const v = [up * sin(a), up * cos(a), spread(.4)], phase = rand()
+  for (let j = 0; j < 20; j++) star([x, .5, -5], v, { ...o, phase, trail: .45, q: j / 20 })
 }
-fire('palm', 11.0, -2.6, 10.2, 3.6, GOLD)
-fire('crackle', 11.3, 3.0, 9.6, 3.4, MINT, WHITE)
-fire('ring', 11.7, -4.6, 9.0, 2.4, ROSE)
-fire('peony', 11.9, -4.6, 9.0, 1.4, WHITE, VIOLET)
-fire('peony', 12.1, 4.9, 7.6, 2.2, GOLD, RED)
-fire('chrys', 12.4, .8, 10.3, 4.2, VIOLET, ROSE)
-fire('peony', 12.7, 4.7, 8.6, 3.0, RED, GOLD)
-fire('crackle', 12.9, -1.8, 8.0, 2.2, ICE, WHITE)
-fire('palm', 13.1, -4.2, 9.8, 3.4, WHITE, MINT)
-fire('crackle', 13.4, -.6, 9.8, 3.8, BLUE, WHITE)
-fire('peony', 13.6, -5.0, 7.8, 2.2, GOLD, ROSE)
-fire('ring', 13.8, 3.6, 10.2, 2.6, MINT)
-fire('peony', 14.0, 3.6, 10.2, 1.5, RED, ROSE)
-fire('chrys', 14.2, -3.4, 9.0, 3.9, ROSE, GOLD)
-fire('palm', 14.4, 4.8, 8.8, 3.0, GOLD)
-fire('peony', 14.6, 1.6, 9.2, 3.4, ICE, BLUE)
-fire('crackle', 15.0, 4.6, 9.4, 3.3, GOLD, RED)
-fire('ring', 15.2, -4.6, 9.8, 2.6, VIOLET)
-fire('peony', 15.4, -1.2, 10.4, 3.6, MINT, BLUE)
+fire('chrys', 8.9, -2, 9.3, 5.0, RED, GOLD)
+fire('peony', 9.3, 1.2, 10.2, 4.1, BLUE, ICE)
+fire('palm', 9.7, -2.2, 10.4, 4.8, GOLD)
+fire('strobe', 10.0, 2.6, 9.4, 4.3, MINT, WHITE)
+fire('chrys', 10.4, -0.6, 10.6, 5.5, VIOLET, ROSE)
+fire('ring', 10.8, 3.7, 10.4, 3.2, ROSE)
+fire('peony', 11.0, 4.2, 10.4, 1.9, WHITE, AMBER)
+fire('peony', 11.4, -3.1, 8.9, 3.8, MINT, BLUE)
+fire('palm', 11.8, 2, 10.8, 5.0, WHITE, AMBER)
+fire('strobe', 12.1, -1.8, 9.8, 4.8, GOLD, WHITE)
+fire('chrys', 12.5, 2.2, 9.2, 4.8, BLUE, VIOLET)
+fire('ring', 12.8, -3.5, 10.6, 3.4, GOLD)
+fire('peony', 13.0, -4.2, 10.6, 2.1, RED, ROSE)
+fire('chrys', 13.3, 0.4, 10.8, 5.7, ROSE, GOLD)
+fire('peony', 13.6, 3.5, 10.8, 3.4, RED, AMBER)
+fire('strobe', 13.8, -2.6, 9.2, 4.3, ICE, WHITE)
+fire('peony', 14.1, 2.2, 9.2, 3.6, MINT, ICE)
+fire('chrys', 14.4, -2, 11.2, 5.0, VIOLET, BLUE)
 
 // and one last golden rain over the whole city
-const RAIN = [[15.9, 0, 10], [16.2, -4, 9.2], [16.2, 4, 9.2], [16.6, -2, 11], [16.6, 2, 11]]
-for (const [t, x, y] of RAIN) fire('willow', t, x, y, 5, AMBER, GOLD)
-say('happy new year', 17.2, 1.2)
+const RAIN = [[15.0, 0, 10], [15.3, -4, 9.6], [15.3, 4, 9.6], [15.7, -2, 11], [15.7, 2, 11],
+  [16.6, -3.2, 9], [16.6, 3.2, 9], [17.2, 0, 11]]
+for (const [t, x, y] of RAIN) fire('willow', t, x, y, 5.6, AMBER, GOLD)
+say('happy new year', 16.6, 1.2)
 
 film([
   // second, angle, away, height, looking at
-  [0, -34, 13, .8, 1.5], [3.4, -11, 16.5, 1.5, 3.2], [6.6, -3, 17.4, 1.9, 4.2],
-  [9.9, 0, 16.4, 1.9, 4.5], [10.7, .5, 18.4, 2.0, 4.8],
-  [15.5, 1.5, 19.0, 2.2, 4.9], [20, 2.5, 18.3, 2.4, 4.6],
+  [0, -32, 12.5, .8, 1.4], [2.8, -12, 16, 1.4, 3.1], [5.4, -4, 17.4, 1.8, 4.3],
+  [7.9, -1, 15.4, 1.8, 4.6], [8.7, 0, 18.4, 2.0, 5.0],
+  [14.5, 1.5, 19, 2.2, 5.1], [20, 2.5, 17.8, 2.4, 4.7],
 ], [ICE, GOLD])
 
 }
@@ -631,20 +694,21 @@ const tokens = l => {
 const painted = lines.map(tokens)
 // what the picture shows in second a..b, and the lines that make it (1-based, as in the editor)
 const find = re => { const n = lines.findIndex(l => re.test(l)); if (n < 0) throw Error('no line ' + re); return n + 1 }
+const city = find(/^  const floors/), tower = find(/r = \.6 \*/), cable = find(/^for \(let i = 1; i <= 11/), pen = find(/^  0: \[\[/), fly = find(/^for \(let d = 0/)
 const PARTS = [
-  ['city', 0, 1.6, find(/^  const floors/), find(/^  const floors/) + 6], ['tower', 1.6, 2.2, find(/seam = abs/), find(/seam = abs/) + 2], ['bridge', 2.2, 2.8, find(/^for \(let x = -16/), find(/^for \(let x = -16/) + 2],
-  ['digits', 2.8, 4.6, find(/^  2: \[\[arc/), find(/^const ink/)], ['drones', 4.6, 7, find(/^for \(let d = 0/), find(/^for \(let d = 0/) + 7],
-  ['countdown', 7, 10, find(/^for \(const n of \[3/), find(/^for \(const n of \[3/) + 8]]
+  ['city', 0, 1.4, city, city + 6], ['tower', 1.4, 2, tower, tower + 2], ['bridge', 2, 2.6, cable, cable + 2],
+  ['digits', 2.6, 3.8, pen, pen + 5], ['lights', 3.8, 5.9, fly, fly + 6]]
 const walk = PARTS.flatMap(([name, a, b, from, to]) => {
   const l = []; for (let n = from - 1; n < to; n++) if (lines[n].trim() && !/^\s*(\/\/|[}\])]+[;,)]*$)/.test(lines[n])) l.push(n)
   return l.map((n, i) => ({ t: a + (b - a) * i / l.length, n, name }))
 })
 // every firework lights its own line at the second it bursts
-lines.forEach((l, n) => { const m = l.match(/^fire\('\w+', ([\d.]+)/); if (m) walk.push({ t: +m[1], n, name: +m[1] < 11 ? 'midnight' : 'fireworks' }) })
-const fan = find(/i < 270/); [0, 1].forEach((k, i) => walk.push({ t: 10.6 + i * .2, n: fan - 1 + k, name: 'midnight' }))
-const rain = find(/^const RAIN/), film = find(/^film\(/)
-walk.push({ t: 15.9, n: rain - 1, name: 'fireworks' }, { t: 16.5, n: rain, name: 'fireworks' }, { t: 17.2, n: rain + 1, name: 'fireworks' })
-;[0, 2, 3, 4].forEach((k, i) => walk.push({ t: 18.5 + i * .3, n: film - 1 + k, name: 'camera' }))
+lines.forEach((l, n) => { const m = l.match(/^fire\('\w+', ([\d.]+)/); if (m) walk.push({ t: +m[1], n, name: +m[1] < 8.9 ? 'midnight' : 'fireworks' }) })
+const line = (t, n, name) => walk.push({ t, n: n - 1, name })
+const calm = find(/^hush\(/), fan = find(/i < 520/), rain = find(/^const RAIN/), film = find(/^film\(/)
+line(5.9, calm, 'hush'); line(6.1, calm + 1, 'spark'); line(8.4, fan, 'midnight'); line(8.65, fan + 1, 'midnight')
+line(15, rain, 'golden rain'); line(15.4, rain + 1, 'golden rain'); line(15.9, rain + 2, 'golden rain'); line(16.6, rain + 3, 'golden rain')
+;[0, 2, 3, 4].forEach((k, i) => line(17.9 + i * .5, film + k, 'camera'))
 walk.sort((a, b) => a.t - b.t)
 // the view keeps the running line a little above the middle and glides after it
 const ROWS = (H - BAR) / LH, glide = new Float64Array(1201); { let k = 0, y = null
@@ -670,14 +734,14 @@ return window.draw
 })()
 // ---------------------------------------------------------------- the page: picture on top, the code below
 await Promise.all([document.fonts.load('700 20px JB'), document.fonts.load('400 20px JB')])
-const total = setup(1440, 1754), hud = document.getElementById('hud'), words = document.getElementById('words')
+const total = setup(1440, 1754, +(new URLSearchParams(location.search).get('cw') || 7), +(new URLSearchParams(location.search).get('ch') || 12)), hud = document.getElementById('hud'), words = document.getElementById('words')
 window.total = total
 window.seek = t => {
   draw(floor(t * RATE + .01) / RATE); drawPane(round(t * 60))
-  const s = 50 + t, c = s < 60 ? `23:59:${floor(s)}` : `00:00:0${floor(s - 60)}`
+  const s = 52 + t, c = s < 60 ? `23:59:${floor(s)}` : `00:00:${String(floor(s - 60)).padStart(2, '0')}`
   const q = said[0], n = clamp(floor((t - q.t) / q.seconds * q.words.length), 0, q.words.length); words.textContent = q.words.slice(0, n) + (n > 0 && n < q.words.length ? '_' : ' '.repeat(+(n === 0)))
   words.style.opacity = t < q.t ? 0 : 1
-  hud.textContent = `seoul   ${c}\npoints  ${placed(t).toLocaleString('en-US')}\nyear    ${t < 10.6 ? 2026 : 2027}`
+  hud.textContent = `seoul   ${c}\npoints  ${placed(t).toLocaleString('en-US')}\nyear    ${t < 8 ? 2026 : 2027}`
 }
 window.ready = true
 </script>

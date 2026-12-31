@@ -10,20 +10,21 @@ const tokens = l => {
 const painted = lines.map(tokens)
 // what the picture shows in second a..b, and the lines that make it (1-based, as in the editor)
 const find = re => { const n = lines.findIndex(l => re.test(l)); if (n < 0) throw Error('no line ' + re); return n + 1 }
+const city = find(/^  const floors/), tower = find(/r = \.6 \*/), cable = find(/^for \(let i = 1; i <= 11/), pen = find(/^  0: \[\[/), fly = find(/^for \(let d = 0/)
 const PARTS = [
-  ['city', 0, 1.6, find(/^  const floors/), find(/^  const floors/) + 6], ['tower', 1.6, 2.2, find(/seam = abs/), find(/seam = abs/) + 2], ['bridge', 2.2, 2.8, find(/^for \(let x = -16/), find(/^for \(let x = -16/) + 2],
-  ['digits', 2.8, 4.6, find(/^  2: \[\[arc/), find(/^const ink/)], ['drones', 4.6, 7, find(/^for \(let d = 0/), find(/^for \(let d = 0/) + 7],
-  ['countdown', 7, 10, find(/^for \(const n of \[3/), find(/^for \(const n of \[3/) + 8]]
+  ['city', 0, 1.4, city, city + 6], ['tower', 1.4, 2, tower, tower + 2], ['bridge', 2, 2.6, cable, cable + 2],
+  ['digits', 2.6, 3.8, pen, pen + 5], ['lights', 3.8, 5.9, fly, fly + 6]]
 const walk = PARTS.flatMap(([name, a, b, from, to]) => {
   const l = []; for (let n = from - 1; n < to; n++) if (lines[n].trim() && !/^\s*(\/\/|[}\])]+[;,)]*$)/.test(lines[n])) l.push(n)
   return l.map((n, i) => ({ t: a + (b - a) * i / l.length, n, name }))
 })
 // every firework lights its own line at the second it bursts
-lines.forEach((l, n) => { const m = l.match(/^fire\('\w+', ([\d.]+)/); if (m) walk.push({ t: +m[1], n, name: +m[1] < 11 ? 'midnight' : 'fireworks' }) })
-const fan = find(/i < 270/); [0, 1].forEach((k, i) => walk.push({ t: 10.6 + i * .2, n: fan - 1 + k, name: 'midnight' }))
-const rain = find(/^const RAIN/), film = find(/^film\(/)
-walk.push({ t: 15.9, n: rain - 1, name: 'fireworks' }, { t: 16.5, n: rain, name: 'fireworks' }, { t: 17.2, n: rain + 1, name: 'fireworks' })
-;[0, 2, 3, 4].forEach((k, i) => walk.push({ t: 18.5 + i * .3, n: film - 1 + k, name: 'camera' }))
+lines.forEach((l, n) => { const m = l.match(/^fire\('\w+', ([\d.]+)/); if (m) walk.push({ t: +m[1], n, name: +m[1] < 8.9 ? 'midnight' : 'fireworks' }) })
+const line = (t, n, name) => walk.push({ t, n: n - 1, name })
+const calm = find(/^hush\(/), fan = find(/i < 520/), rain = find(/^const RAIN/), film = find(/^film\(/)
+line(5.9, calm, 'hush'); line(6.1, calm + 1, 'spark'); line(8.4, fan, 'midnight'); line(8.65, fan + 1, 'midnight')
+line(15, rain, 'golden rain'); line(15.4, rain + 1, 'golden rain'); line(15.9, rain + 2, 'golden rain'); line(16.6, rain + 3, 'golden rain')
+;[0, 2, 3, 4].forEach((k, i) => line(17.9 + i * .5, film + k, 'camera'))
 walk.sort((a, b) => a.t - b.t)
 // the view keeps the running line a little above the middle and glides after it
 const ROWS = (H - BAR) / LH, glide = new Float64Array(1201); { let k = 0, y = null
